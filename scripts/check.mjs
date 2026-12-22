@@ -20,7 +20,7 @@ const checks = [
   ["Build", "npx --no-install react-scripts build", { CI: "false", BUILD_PATH: buildDir }],
   [
     "Rules tests (emulators)",
-    'npx --no-install firebase emulators:exec --project demo-bitepilot --only auth,firestore,storage "node functions/scripts/reset.js && node --test tests/rules/*.test.mjs"',
+    'npx --no-install firebase emulators:exec --project demo-bitepilot --only auth,firestore,storage "npm --prefix functions run --silent reset && node --test tests/rules/*.test.mjs"',
     {},
   ],
 ];

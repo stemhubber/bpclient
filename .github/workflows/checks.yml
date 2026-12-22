@@ -5,6 +5,8 @@ name: Checks
 # `npm run check` locally and paste the results in the pull request.
 on:
   pull_request:
+  push:
+    branches: [pilot]
   workflow_dispatch:
 
 permissions:

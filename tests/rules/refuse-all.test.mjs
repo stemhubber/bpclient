@@ -12,7 +12,8 @@ const FIRESTORE = `http://${process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:80
 const STORAGE = `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST || "127.0.0.1:9199"}`;
 const DOCS = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`;
 
-if (!PROJECT.startsWith("demo-") || !/127\.0\.0\.1|localhost/.test(FIRESTORE + STORAGE)) {
+const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/;
+if (!PROJECT.startsWith("demo-") || !LOCAL.test(FIRESTORE) || !LOCAL.test(STORAGE)) {
   throw new Error("Rules tests run only against the local emulators.");
 }
 
@@ -49,7 +50,20 @@ const PEOPLE = {
   "bakery owner": "bakery-owner",
 };
 
-// Every collection in section 4, with a document that exists in the sample data.
+// Every collection in section 4. Paths in EXISTING are in the sample data;
+// the others have no sample document yet, and are refused all the same.
+const EXISTING = [
+  "shops/sample-grill",
+  "shops/sample-grill/public/menu",
+  "shops/sample-grill/private/settings",
+  "shops/sample-grill/members/grill-owner",
+  "shops/sample-grill/counters/2026-12-22",
+  "orders/sample-grill-01",
+  "contacts/sample-grill-01",
+  "deliveries/sample-grill-05",
+  "orderKeys/sample-grill-01",
+  "links/grill-counter",
+];
 const PATHS = [
   "shops/sample-grill",
   "shops/sample-grill/public/menu",
@@ -108,7 +122,11 @@ for (const [who, uid] of Object.entries(PEOPLE)) {
   });
 }
 
-test("the sample data is there, so the refusals are not just missing documents", async () => {
-  const res = await fetch(`${DOCS}/orders/sample-grill-01`, { headers: { Authorization: "Bearer owner" } });
-  assert.equal(res.status, 200);
+test("the sample documents are there, so those refusals are not just missing documents", async () => {
+  for (const path of EXISTING) {
+    assert.ok(PATHS.includes(path), `${path} is tested`);
+    const res = await fetch(`${DOCS}/${path}`, { headers: { Authorization: "Bearer owner" } });
+    await res.arrayBuffer();
+    assert.equal(res.status, 200, `${path} exists`);
+  }
 });

@@ -43,13 +43,27 @@ refuse() {
 }
 
 [[ -n "$PROJECT" ]] || usage
+# A real project ID only: 6 to 30 lowercase letters, digits and dashes.
+[[ "$PROJECT" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || refuse "\"$PROJECT\" is not a Firebase project ID."
 [[ "$PROJECT" != "$OLD_PROJECT" ]] || refuse "$OLD_PROJECT is the old live project. The pilot never deploys there (handover, rule 1)."
 [[ "$PROJECT" != demo-* ]] || refuse "$PROJECT is an emulator-only project. Use npm run dev instead."
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-[[ -z "$(git status --porcelain)" ]] || refuse "there are uncommitted changes. Commit them, so the release matches a commit."
+# Nicknames from .firebaserc could point anywhere, including the old project.
+if grep -q "\"$PROJECT\"[[:space:]]*:" .firebaserc; then
+  refuse "$PROJECT is a nickname in .firebaserc. Give the project ID itself."
+fi
+! grep -q "$OLD_PROJECT" .firebaserc || refuse ".firebaserc mentions $OLD_PROJECT. Remove it first."
+
+# The release must be exactly a commit: no uncommitted changes and no local
+# settings files, which the build would also read.
+STATUS="$(git status --porcelain)" || refuse "git could not read the working folder."
+[[ -z "$STATUS" ]] || refuse "there are uncommitted changes. Commit them, so the release matches a commit."
+if compgen -G ".env*" > /dev/null; then
+  refuse "a .env file is present. The build would read it, so the release would not match the commit."
+fi
 COMMIT="$(git rev-parse --short HEAD)"
 echo "==> Releasing commit $COMMIT from branch $(git rev-parse --abbrev-ref HEAD) to $PROJECT"
 
@@ -63,11 +77,12 @@ npm run check
 echo "==> Building the site"
 CI=false npm run build
 
-# The built site must point at the project being deployed, never the old one.
-if grep -q "$OLD_PROJECT" build/static/js/main.*.js; then
+# The built site must point at the project being deployed, never the old
+# one. Every file in the build is searched, not only the main one.
+if grep -rqF "$OLD_PROJECT" build/; then
   refuse "the build still points at $OLD_PROJECT. Set the app's settings for $PROJECT first (step 6)."
 fi
-grep -q "$PROJECT" build/static/js/main.*.js || refuse "the build does not mention $PROJECT. Check the app's Firebase settings."
+grep -rqF "projectId:\"$PROJECT\"" build/ || refuse "the build's Firebase settings are not for $PROJECT."
 
 if [[ "$LIVE" -eq 0 ]]; then
   echo "==> Preview only: site on a preview address for 7 days"

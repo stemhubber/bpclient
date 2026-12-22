@@ -26,7 +26,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "deploy": "bash scripts/deploy.sh",
+    "deploy": "node scripts/deploy.mjs",
     "test:functions": "npm --prefix functions test",
     "reset": "npm --prefix functions run --silent reset",
     "check": "node scripts/check.mjs"

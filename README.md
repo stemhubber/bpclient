@@ -23,7 +23,7 @@ Local runs use the project ID `demo-bitepilot`, which can only reach the emulato
 | `npm run test:functions` | Builds the server functions, then tests the built copy |
 | `npm run reset` | Clears the database and staff accounts in the running emulators, then loads the sample data again. Uploaded files are kept |
 | `npm run check` | Every check, the same as on pull requests: app tests, function tests, build (into a temporary folder) and rules tests in the emulators. Lists each result at the end |
-| `npm run deploy -- --project <id>` | `scripts/deploy.sh`. Not used yet: it needs the new Firebase project (step 6). Refuses the old project. Preview address by default; `--live` for a real release |
+| `npm run deploy -- --project <id>` | Runs `scripts/deploy.sh` (with Git Bash on Windows). Not used yet: it needs the new Firebase project (step 6). Refuses the old project, nicknames, `.env` files and uncommitted changes. Preview address by default; `--live` for a real release |
 
 ### Sample data
 
