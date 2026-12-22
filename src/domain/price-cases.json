@@ -1,12 +1,314 @@
 {
-  "about": "Price cases shared by the app test (src/domain/prices.test.js) and the functions test (functions/test/prices.test.js), so phone and server must agree.",
+  "about": "Price cases shared by the app test (src/domain/prices.test.js) and the functions test (functions/test/prices.test.js), so phone and server must agree. 'cases' are the old cart totals; 'quotes' are pilot orders priced from a menu (section 7).",
   "cases": [
-    { "name": "one item", "cart": [{ "id": 1, "name": "Kota", "price": 35 }], "totalCents": 3500 },
-    { "name": "repeated taps", "cart": [{ "id": 1, "name": "Kota", "price": 35 }, { "id": 1, "name": "Kota", "price": 35 }], "totalCents": 7000 },
-    { "name": "cents survive", "cart": [{ "id": 1, "name": "Kota", "price": 35 }, { "id": 2, "name": "Chips", "price": 12.5 }], "totalCents": 4750 },
-    { "name": "no float drift", "cart": [{ "id": 3, "name": "Sweet", "price": 0.1 }, { "id": 4, "name": "Sour", "price": 0.2 }], "totalCents": 30 },
-    { "name": "price as text", "cart": [{ "id": 5, "name": "Pie", "price": "19.99" }], "totalCents": 1999 },
-    { "name": "unreadable price counts nothing", "cart": [{ "id": 6, "name": "Mystery", "price": "abc" }], "totalCents": 0 },
-    { "name": "empty cart", "cart": [], "totalCents": 0 }
+    {
+      "name": "one item",
+      "cart": [
+        {
+          "id": 1,
+          "name": "Kota",
+          "price": 35
+        }
+      ],
+      "totalCents": 3500
+    },
+    {
+      "name": "repeated taps",
+      "cart": [
+        {
+          "id": 1,
+          "name": "Kota",
+          "price": 35
+        },
+        {
+          "id": 1,
+          "name": "Kota",
+          "price": 35
+        }
+      ],
+      "totalCents": 7000
+    },
+    {
+      "name": "cents survive",
+      "cart": [
+        {
+          "id": 1,
+          "name": "Kota",
+          "price": 35
+        },
+        {
+          "id": 2,
+          "name": "Chips",
+          "price": 12.5
+        }
+      ],
+      "totalCents": 4750
+    },
+    {
+      "name": "no float drift",
+      "cart": [
+        {
+          "id": 3,
+          "name": "Sweet",
+          "price": 0.1
+        },
+        {
+          "id": 4,
+          "name": "Sour",
+          "price": 0.2
+        }
+      ],
+      "totalCents": 30
+    },
+    {
+      "name": "price as text",
+      "cart": [
+        {
+          "id": 5,
+          "name": "Pie",
+          "price": "19.99"
+        }
+      ],
+      "totalCents": 1999
+    },
+    {
+      "name": "unreadable price counts nothing",
+      "cart": [
+        {
+          "id": 6,
+          "name": "Mystery",
+          "price": "abc"
+        }
+      ],
+      "totalCents": 0
+    },
+    {
+      "name": "empty cart",
+      "cart": [],
+      "totalCents": 0
+    }
+  ],
+  "shop": {
+    "takingOrders": true,
+    "hours": {
+      "tue": [
+        {
+          "open": "08:00",
+          "close": "21:00"
+        }
+      ],
+      "fri": [
+        {
+          "open": "18:00",
+          "close": "02:00"
+        }
+      ]
+    },
+    "areas": [
+      {
+        "id": "centre",
+        "name": "Town centre",
+        "feeCents": 1500,
+        "lastTime": "01:00",
+        "paused": false
+      },
+      {
+        "id": "farm",
+        "name": "Farms",
+        "feeCents": 4000,
+        "lastTime": "19:00",
+        "paused": true
+      }
+    ]
+  },
+  "menu": {
+    "version": 1,
+    "sections": [
+      {
+        "id": "mains",
+        "name": "Mains",
+        "items": [
+          {
+            "id": "kota",
+            "name": "Kota",
+            "priceCents": 3500,
+            "sizes": [],
+            "allergens": [
+              "gluten"
+            ],
+            "soldOut": false
+          },
+          {
+            "id": "wings",
+            "name": "Wings",
+            "sizes": [
+              {
+                "id": "six",
+                "name": "6 pieces",
+                "priceCents": 6000
+              },
+              {
+                "id": "twelve",
+                "name": "12 pieces",
+                "priceCents": 11000
+              }
+            ],
+            "allergens": [],
+            "soldOut": false
+          },
+          {
+            "id": "ribs",
+            "name": "Ribs",
+            "priceCents": 9500,
+            "sizes": [],
+            "allergens": [],
+            "soldOut": true
+          }
+        ]
+      }
+    ]
+  },
+  "quotes": [
+    {
+      "name": "collect, no fee",
+      "at": "2026-12-22T12:00:00+02:00",
+      "request": {
+        "how": "collect",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 2
+          }
+        ],
+        "seenTotalCents": 7000
+      },
+      "expect": {
+        "foodCents": 7000,
+        "feeCents": 0,
+        "totalCents": 7000
+      }
+    },
+    {
+      "name": "sizes priced from the size",
+      "at": "2026-12-22T12:00:00+02:00",
+      "request": {
+        "how": "collect",
+        "lines": [
+          {
+            "itemId": "wings",
+            "sizeId": "twelve",
+            "qty": 1
+          },
+          {
+            "itemId": "wings",
+            "sizeId": "six",
+            "qty": 2
+          }
+        ],
+        "seenTotalCents": 23000
+      },
+      "expect": {
+        "foodCents": 23000,
+        "feeCents": 0,
+        "totalCents": 23000
+      }
+    },
+    {
+      "name": "delivery after midnight adds the fee",
+      "at": "2026-12-26T00:30:00+02:00",
+      "request": {
+        "how": "delivery",
+        "areaId": "centre",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 5000
+      },
+      "expect": {
+        "foodCents": 3500,
+        "feeCents": 1500,
+        "totalCents": 5000
+      }
+    },
+    {
+      "name": "a total the customer did not see",
+      "at": "2026-12-22T12:00:00+02:00",
+      "request": {
+        "how": "collect",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 3000
+      },
+      "error": "MENU_CHANGED"
+    },
+    {
+      "name": "sold out",
+      "at": "2026-12-22T12:00:00+02:00",
+      "request": {
+        "how": "collect",
+        "lines": [
+          {
+            "itemId": "ribs",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 9500
+      },
+      "error": "MENU_CHANGED"
+    },
+    {
+      "name": "closed shop",
+      "at": "2026-12-22T21:00:00+02:00",
+      "request": {
+        "how": "collect",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 3500
+      },
+      "error": "SHOP_CLOSED"
+    },
+    {
+      "name": "paused area",
+      "at": "2026-12-22T12:00:00+02:00",
+      "request": {
+        "how": "delivery",
+        "areaId": "farm",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 7500
+      },
+      "error": "AREA_CLOSED"
+    },
+    {
+      "name": "past the area's last time",
+      "at": "2026-12-26T01:30:00+02:00",
+      "request": {
+        "how": "delivery",
+        "areaId": "centre",
+        "lines": [
+          {
+            "itemId": "kota",
+            "qty": 1
+          }
+        ],
+        "seenTotalCents": 5000
+      },
+      "error": "AREA_CLOSED"
+    }
   ]
 }

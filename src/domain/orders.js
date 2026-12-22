@@ -1,6 +1,7 @@
-// Pure order rules shared by checkout, the kitchen view and receipts.
-// No Firebase imports here: this module is meant to move into Cloud Functions
-// unchanged once order creation becomes server-side (docs/10-delivery/engineering-plan.md, BP-130).
+// Rules for the old screens and the old order shapes. They stay until the
+// switch in step 8. New code uses the pilot rules in index.js; toLegacyRows
+// lets the old screens show pilot orders too.
+import { unitsLeft } from "./changes.js";
 
 export const ORDER_SCHEMA_VERSION = 2;
 export const CURRENCY = "ZAR";
@@ -122,7 +123,49 @@ export function canTransition(from, to) {
 // Expand a schemaVersion 2 order into the per-item rows that the existing
 // views (kitchen, tracker, stats, stock, receipt) were built around. Legacy
 // per-item docs pass through untouched.
+// Pilot steps (section 6) as the old screens name them.
+export const LEGACY_STATUS = {
+  new: "Pending",
+  preparing: "Preparing",
+  ready: "Ready",
+  on_the_way: "Ready",
+  collected: "Completed",
+  delivered: "Completed",
+  cancelled: "Cancelled",
+};
+
+// One row per unit still being made: units left as ordered, plus swapped-in
+// units at the price charged. Left-out units are not shown. Pilot orders hold
+// no customer details, so the row's user is only the order number.
+function pilotRows(order) {
+  const id = `${order.placedAt}-${order.number}`;
+  const base = {
+    id,
+    orderNumber: order.number,
+    storeId: order.shopId,
+    status: LEGACY_STATUS[order.status] || order.status,
+    createdAtMs: order.placedAt,
+    totalCents: Number.isInteger(order.dueCents) ? order.dueCents : order.totalCents,
+    user: { uid: null, name: `Order ${order.number}` },
+    firestoreId: order.firestoreId,
+  };
+  const label = (name, size) => (size ? `${name} (${size})` : name);
+  const rows = [];
+  order.lines.forEach((line, index) => {
+    for (let i = 0; i < unitsLeft(order, index); i += 1) {
+      rows.push({ ...base, product: { id: line.itemId, name: label(line.name, line.size), price: line.unitCents / 100 } });
+    }
+  });
+  (order.changes || []).filter((change) => change.action === "swap").forEach((change) => {
+    for (let i = 0; i < change.qty; i += 1) {
+      rows.push({ ...base, product: { id: change.swapTo.itemId, name: label(change.swapTo.name, change.swapTo.size), price: change.chargedUnitCents / 100 } });
+    }
+  });
+  return rows;
+}
+
 export function toLegacyRows(order) {
+  if (Array.isArray(order?.lines)) return pilotRows(order);
   if (order?.schemaVersion !== ORDER_SCHEMA_VERSION) return [order];
   const rows = [];
   order.items.forEach((line) => {
