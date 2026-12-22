@@ -43,7 +43,7 @@ async function checkEmulator(host, looksRight) {
     const res = await fetch(`http://${host}/`, { signal: AbortSignal.timeout(60000) });
     text = await res.text();
   } catch (error) {
-    refuse(`the emulators are not running at http://${host}. Start them with npm run dev.`);
+    refuse(`the emulators are not running at http://${host} (${error.cause?.code || error.message}). Start them with npm run dev.`);
   }
   if (!looksRight(text)) refuse(`http://${host} is not a Firebase emulator.`);
 }
@@ -53,7 +53,7 @@ async function call(method, url) {
   try {
     res = await fetch(url, { method, signal: AbortSignal.timeout(60000) });
   } catch (error) {
-    refuse(`the emulators are not running at ${url.split("/emulator")[0]}. Start them with npm run dev.`);
+    refuse(`the emulators are not running at ${url.split("/emulator")[0]} (${error.cause?.code || error.message}). Start them with npm run dev.`);
   }
   if (!res.ok) refuse(`${method} ${url} answered ${res.status}.`);
 }
