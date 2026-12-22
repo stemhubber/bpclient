@@ -6,6 +6,16 @@ import { createOrder } from "./placing";
 const jhb = (text) => Date.parse(`${text}:00+02:00`);
 const NOW = jhb("2026-12-22T12:00");
 
+// The error `run` throws. Fails the test if it throws nothing.
+function thrownBy(run) {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected an error, but nothing was thrown.");
+}
+
 export const menu = {
   version: 3,
   sections: [
@@ -69,13 +79,27 @@ describe("prices from the menu", () => {
   });
 
   test("gone, sold out and missing sizes stop with MENU_CHANGED, listing each", () => {
-    try {
-      priceLines(menu, [{ itemId: "ribs", qty: 1 }, { itemId: "nothing", qty: 1 }, { itemId: "wings", qty: 1 }, { itemId: "kota", qty: 1 }]);
-      throw new Error("should have stopped");
-    } catch (error) {
-      expect(error.code).toBe("MENU_CHANGED");
-      expect(error.details.problems.map((p) => p.problem)).toEqual(["sold_out", "gone", "size_needed"]);
-    }
+    const error = thrownBy(() =>
+      priceLines(menu, [{ itemId: "ribs", qty: 1 }, { itemId: "nothing", qty: 1 }, { itemId: "wings", qty: 1 }, { itemId: "kota", qty: 1 }])
+    );
+    expect(error.code).toBe("MENU_CHANGED");
+    expect(error.details.problems.map((p) => p.problem)).toEqual(["sold_out", "gone", "size_needed"]);
+  });
+
+  test("an item with no usable price stops with MENU_CHANGED", () => {
+    const unpriced = { sections: [{ id: "s", name: "S", items: [{ id: "free", name: "Free", priceCents: null, sizes: [], soldOut: false }] }] };
+    const error = thrownBy(() => priceLines(unpriced, [{ itemId: "free", qty: 1 }]));
+    expect(error.code).toBe("MENU_CHANGED");
+    expect(error.details.problems).toEqual([{ index: 0, itemId: "free", sizeId: null, problem: "no_price" }]);
+  });
+
+  test("the limit of 20 is per item and size, however many lines it is split over", () => {
+    const kotas = (qty) => ({ itemId: "kota", qty });
+    expect(priceLines(menu, [kotas(15), kotas(5)])).toHaveLength(2);
+    expect(() => priceLines(menu, [kotas(15), kotas(6)])).toThrow(expect.objectContaining({ code: "BAD_REQUEST", details: { index: 1 } }));
+    expect(() => priceLines(menu, Array.from({ length: 30 }, () => kotas(20)))).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
+    // Different sizes are different items.
+    expect(priceLines(menu, [{ itemId: "wings", sizeId: "six", qty: 20 }, { itemId: "wings", sizeId: "twelve", qty: 20 }])).toHaveLength(2);
   });
 
   test("bad quantities and choices are refused", () => {
@@ -84,6 +108,7 @@ describe("prices from the menu", () => {
     });
     expect(() => priceLines(menu, [{ itemId: "kota", qty: 1, ifOut: "panic" }])).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
     expect(() => priceLines(menu, [])).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
+    expect(() => priceLines(menu, [{ qty: 1 }])).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
   });
 });
 
@@ -95,14 +120,10 @@ describe("quoting an order", () => {
   });
 
   test("a total the customer did not see stops with MENU_CHANGED and the current prices", () => {
-    try {
-      quoteOrder({ shop, menu, request: { ...request, seenTotalCents: 9000 }, nowMs: NOW });
-      throw new Error("should have stopped");
-    } catch (error) {
-      expect(error.code).toBe("MENU_CHANGED");
-      expect(error.details).toMatchObject({ seenTotalCents: 9000, totalCents: 9750, feeCents: 1500 });
-      expect(error.details.lines[0]).toEqual({ itemId: "kota", sizeId: null, unitCents: 3500, qty: 2, lineCents: 7000 });
-    }
+    const error = thrownBy(() => quoteOrder({ shop, menu, request: { ...request, seenTotalCents: 9000 }, nowMs: NOW }));
+    expect(error.code).toBe("MENU_CHANGED");
+    expect(error.details).toMatchObject({ seenTotalCents: 9000, totalCents: 9750, feeCents: 1500 });
+    expect(error.details.lines[0]).toEqual({ itemId: "kota", sizeId: null, unitCents: 3500, qty: 2, lineCents: 7000 });
   });
 
   test("a closed shop refuses", () => {
@@ -173,6 +194,14 @@ describe("if something runs out", () => {
     expect(() => applyChange(once, { lineIndex: 0, action: "leave_out", qty: 2 }, who)).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
     expect(() => applyChange(once, { lineIndex: 5, action: "leave_out" }, who)).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
     expect(() => applyChange(once, { lineIndex: 0, action: "shrug" }, who)).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
+  });
+
+  test("a line number that is not a whole number is refused, so the change is always counted", () => {
+    const order = place([{ itemId: "kota", qty: 2 }]);
+    for (const lineIndex of ["0", 0.5, null, undefined]) {
+      expect(() => applyChange(order, { lineIndex, action: "leave_out", qty: 2 }, who)).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
+    }
+    expect(applyChange(order, { lineIndex: 0, action: "leave_out", qty: 1 }, who).dueCents).toBe(3500);
   });
 
   test("leaving out the last item cancels the order with the reason 'We ran out'", () => {

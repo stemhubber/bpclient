@@ -65,12 +65,13 @@ test("order numbers follow the time each order was placed", () => {
   }
 });
 
-test("orders are kept five calendar years", () => {
-  const order = orders[0];
-  const expires = docs.find((d) => d.data === order).data.expiresAt.__time;
-  const placed = new Date(order.placedAt);
-  placed.setUTCFullYear(placed.getUTCFullYear() + 5);
-  assert.equal(expires, placed.getTime());
+test("every order is kept five calendar years", () => {
+  assert.ok(orders.length > 0);
+  for (const order of orders) {
+    const placed = new Date(order.placedAt);
+    placed.setUTCFullYear(placed.getUTCFullYear() + 5);
+    assert.equal(order.expiresAt.__time, placed.getTime(), `order ${order.number}`);
+  }
 });
 
 test("details kept 30 days expire within 29 days of the order", () => {

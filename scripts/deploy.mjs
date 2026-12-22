@@ -9,10 +9,10 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "deploy.sh");
 let bash = "bash";
 if (process.platform === "win32") {
   const candidates = [
-    join(process.env.ProgramFiles || "C:\Program Files", "Git", "bin", "bash.exe"),
-    join(process.env.LOCALAPPDATA || "", "Programs", "Git", "bin", "bash.exe"),
+    join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe"),
+    process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Programs", "Git", "bin", "bash.exe") : null,
   ];
-  bash = candidates.find((path) => existsSync(path));
+  bash = candidates.find((path) => path && existsSync(path));
   if (!bash) {
     console.error("Git Bash was not found. Install Git for Windows, or run: bash scripts/deploy.sh ...");
     process.exit(1);

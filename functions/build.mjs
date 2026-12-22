@@ -2,7 +2,7 @@
 // lib/index.js. The phone and the server then run the same copy of the
 // order rules (pilot architecture, section 10). `--watch` rebuilds on change.
 import { build, context } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,8 +23,12 @@ export const options = {
   logLevel: "warning",
 };
 
-// In watch mode, files are written only when their content changed, so the
-// watcher's first build does not rewrite the bundle while the emulator loads it.
+// Files are written only when their content changed. A running emulator
+// reloads the function whenever lib/ changes, and that has taken up to 97
+// seconds on a slow computer, so neither the watcher's first build nor an
+// `npm run reset` during `npm run dev` should rewrite an unchanged bundle.
+// A changed file is written next to the old one and then renamed over it, so
+// the emulator never reads a half-written bundle.
 const writeChangedOnly = {
   name: "write-changed-only",
   setup(build) {
@@ -38,15 +42,18 @@ const writeChangedOnly = {
         }
         if (old && Buffer.compare(old, file.contents) === 0) continue;
         mkdirSync(dirname(file.path), { recursive: true });
-        writeFileSync(file.path, file.contents);
+        const temporary = `${file.path}.${process.pid}.tmp`;
+        writeFileSync(temporary, file.contents);
+        renameSync(temporary, file.path);
       }
     });
   },
 };
 
+const settings = { ...options, write: false, plugins: [writeChangedOnly] };
 if (process.argv.includes("--watch")) {
-  const ctx = await context({ ...options, write: false, plugins: [writeChangedOnly], logLevel: "info" });
+  const ctx = await context({ ...settings, logLevel: "info" });
   await ctx.watch();
 } else {
-  await build(options);
+  await build(settings);
 }
