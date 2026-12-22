@@ -1,0 +1,44 @@
+name: Checks
+
+# The same checks as `npm run check` on a computer. GitHub's free minutes
+# have run out on this account before; when that happens, run
+# `npm run check` locally and paste the results in the pull request.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Cache the Firebase emulators
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - name: Install
+        run: |
+          npm ci --no-fund --no-audit
+          npm --prefix functions ci --no-fund --no-audit
+      - name: Run every check
+        run: npm run check
