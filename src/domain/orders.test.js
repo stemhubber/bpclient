@@ -145,4 +145,11 @@ describe("pilot orders on the old screens", () => {
       expect(["Pending", "Preparing", "Ready", "Completed", "Cancelled"]).toContain(toLegacyRows({ ...pilot, status })[0].status);
     });
   });
+
+  test("an order where everything ran out still shows, as cancelled", () => {
+    const allOut = { ...pilot, status: "cancelled", changes: [{ lineIndex: 0, action: "leave_out", qty: 2 }, { lineIndex: 1, action: "leave_out", qty: 1 }], dueCents: 0 };
+    const rows = toLegacyRows(allOut);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "Cancelled", totalCents: 0, orderNumber: 7 });
+  });
 });

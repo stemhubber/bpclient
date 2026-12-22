@@ -1,6 +1,7 @@
 // Order steps (pilot architecture, section 6). One step at a time, never
 // skipping. Payment is separate and does not change the step.
 import { fail } from "./errors.js";
+import { unitsToMake, withMoney } from "./due.js";
 
 export const STATUSES = ["new", "preparing", "ready", "collected", "on_the_way", "delivered", "cancelled"];
 export const FINISHED = ["collected", "delivered", "cancelled"];
@@ -15,7 +16,7 @@ const CANCEL_FROM = ["new", "preparing", "ready"];
 
 // Orders of this many items or more need every item ticked before Ready
 // (section 7a, "Check before Ready"). Items are counted by quantity, so two
-// burgers and a cola count as three.
+// burgers and a cola count as three, and left-out items do not count.
 export const CHECK_FROM_ITEMS = 3;
 
 export function isFinished(status) {
@@ -37,7 +38,7 @@ export function canMove(order, to) {
 }
 
 export function itemCount(order) {
-  return (order?.lines || []).reduce((sum, line) => sum + (line.qty || 0), 0);
+  return unitsToMake(order);
 }
 
 export function needsCheck(order) {
@@ -76,7 +77,8 @@ export function move(order, { to, seen, by, at, checked = false, reason = null }
   const next = stepped(order, to, entry);
   // The owner has acted on a failed delivery, so the flag is cleared.
   delete next.cannotDeliver;
-  return next;
+  // A cancelled order owes nothing, and a paid one shows what is owed back.
+  return to === "cancelled" ? withMoney(next) : next;
 }
 
 // The driver cannot deliver: the order goes back to Ready with a flag, and

@@ -3,47 +3,12 @@
 // to `changes`, and `dueCents` is worked out again from them.
 import { fail } from "./errors.js";
 import { findItem, unitPrice } from "./menu.js";
+import { dueFor, owedBack, stillOwed, unitsLeft, unitsToMake, withMoney } from "./due.js";
+
+export { dueFor, owedBack, stillOwed, unitsLeft, unitsToMake };
 
 export const CHANGE_ALLOWED_IN = ["new", "preparing"];
 export const RAN_OUT_REASON = "We ran out";
-
-function unitsChanged(order, lineIndex) {
-  return (order.changes || [])
-    .filter((change) => change.lineIndex === lineIndex)
-    .reduce((sum, change) => sum + change.qty, 0);
-}
-
-// Units of a line still as the customer ordered them.
-export function unitsLeft(order, lineIndex) {
-  const line = order.lines?.[lineIndex];
-  return line ? line.qty - unitsChanged(order, lineIndex) : 0;
-}
-
-// What the customer owes now: unchanged units at their price, swapped units
-// at the lower of the two prices, left-out units at nothing, plus the fee.
-export function dueFor(order) {
-  if (order.status === "cancelled") return 0;
-  const lines = order.lines || [];
-  const food = lines.reduce((sum, line, index) => sum + unitsLeft(order, index) * line.unitCents, 0);
-  const swaps = (order.changes || [])
-    .filter((change) => change.action === "swap")
-    .reduce((sum, change) => sum + change.qty * change.chargedUnitCents, 0);
-  return food + swaps + (order.feeCents || 0);
-}
-
-// Money the shop owes back on a paid order, until staff record it as repaid.
-// A payment record is taken to cover the order's total (section 5: a record,
-// not proof).
-export function owedBack(order) {
-  if (order.payment?.status !== "paid") return 0;
-  return Math.max(0, order.totalCents - dueFor(order));
-}
-
-function anythingLeft(order) {
-  const left = (order.lines || []).some((_, index) => unitsLeft(order, index) > 0);
-  const swapped = (order.changes || []).some((change) => change.action === "swap");
-  return left || swapped;
-}
 
 // change = { lineIndex, action: "leave_out" | "swap", qty, swapItemId, swapSizeId }
 // Returns a new order. Leaving out the last item cancels it with the reason
@@ -65,6 +30,9 @@ export function applyChange(order, change, { menu, by, at }) {
     const item = findItem(menu, change.swapItemId);
     const price = unitPrice(item, change.swapSizeId || null);
     if (price.problem) fail("SWAP_NOT_AVAILABLE", "That item cannot be swapped in.", { problem: price.problem });
+    if (!Number.isInteger(price.unitCents) || price.unitCents < 0) {
+      fail("SWAP_NOT_AVAILABLE", "That item has no price, so it cannot be swapped in.", { problem: "no_price" });
+    }
     if (item.id === line.itemId && price.sizeId === line.sizeId) {
       fail("BAD_REQUEST", "Choose a different item to swap in.");
     }
@@ -76,7 +44,7 @@ export function applyChange(order, change, { menu, by, at }) {
   }
 
   let next = { ...order, changes: [...(order.changes || []), entry], version: (order.version || 0) + 1 };
-  if (!anythingLeft(next)) {
+  if (unitsToMake(next) === 0) {
     next = {
       ...next,
       status: "cancelled",
@@ -84,8 +52,5 @@ export function applyChange(order, change, { menu, by, at }) {
       history: [...(order.history || []), { status: "cancelled", at, by, reason: RAN_OUT_REASON }],
     };
   }
-  next.dueCents = dueFor(next);
-  const owed = owedBack(next);
-  if (owed > 0) next.refund = { owedCents: owed, repaidAt: null, repaidBy: null };
-  return next;
+  return withMoney(next);
 }

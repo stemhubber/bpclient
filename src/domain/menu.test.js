@@ -1,5 +1,6 @@
 import { priceLines, quoteOrder, unitPrice, findItem } from "./menu";
-import { applyChange, dueFor, owedBack, unitsLeft, RAN_OUT_REASON } from "./changes";
+import { applyChange, dueFor, owedBack, stillOwed, unitsLeft, RAN_OUT_REASON } from "./changes";
+import { move, needsCheck } from "./steps";
 import { createOrder } from "./placing";
 
 const jhb = (text) => Date.parse(`${text}:00+02:00`);
@@ -197,8 +198,44 @@ describe("if something runs out", () => {
     const paid = place([{ itemId: "kota", qty: 2 }], { payment: { status: "paid", method: "cash", by: "staff-1", at: NOW } });
     const after = applyChange(paid, { lineIndex: 0, action: "leave_out", qty: 1 }, who);
     expect(owedBack(after)).toBe(3500);
-    expect(after.refund).toEqual({ owedCents: 3500, repaidAt: null, repaidBy: null });
+    expect(after.refund).toEqual({ owedCents: 3500, repaidCents: 0 });
     const unpaid = applyChange(place([{ itemId: "kota", qty: 2 }]), { lineIndex: 0, action: "leave_out", qty: 1 }, who);
+    expect(unpaid.refund).toBeUndefined();
+  });
+
+  test("money already repaid is kept when more is left out, so it is never paid twice", () => {
+    const paid = place([{ itemId: "kota", qty: 2 }], { payment: { status: "paid", method: "cash", by: "staff-1", at: NOW } });
+    const once = applyChange(paid, { lineIndex: 0, action: "leave_out", qty: 1 }, who);
+    const repaid = { ...once, refund: { ...once.refund, repaidCents: 3500 } };
+    const twice = applyChange(repaid, { lineIndex: 0, action: "leave_out", qty: 1 }, who);
+    expect(twice.status).toBe("cancelled");
+    expect(twice.refund).toEqual({ owedCents: 7000, repaidCents: 3500 });
+    expect(stillOwed(twice)).toBe(3500);
+  });
+
+  test("swapping in an item with no usable price is refused", () => {
+    const broken = { ...menu, sections: [...menu.sections, { id: "x", name: "X", items: [{ id: "free", name: "Free", priceCents: "10.00", sizes: [] }] }] };
+    const order = place([{ itemId: "kota", qty: 1 }]);
+    expect(() => applyChange(order, { lineIndex: 0, action: "swap", swapItemId: "free" }, { ...who, menu: broken }))
+      .toThrow(expect.objectContaining({ code: "SWAP_NOT_AVAILABLE" }));
+  });
+
+  test("left-out items do not count towards the check before Ready", () => {
+    const order = place([{ itemId: "kota", qty: 3 }], { status: "preparing" });
+    expect(needsCheck(order)).toBe(true);
+    const smaller = applyChange(order, { lineIndex: 0, action: "leave_out", qty: 2 }, who);
+    expect(needsCheck(smaller)).toBe(false);
+    expect(move(smaller, { to: "ready", seen: "preparing", by: "s", at: NOW }).status).toBe("ready");
+  });
+
+  test("staff cancelling a paid order owes nothing and shows the money owed back", () => {
+    const paid = place([{ itemId: "kota", qty: 2 }], { payment: { status: "paid", method: "card", by: "staff-1", at: NOW } });
+    const cancelled = move(paid, { to: "cancelled", seen: "new", by: "staff-1", at: NOW, reason: "Customer phoned" });
+    expect(cancelled.dueCents).toBe(0);
+    expect(cancelled.totalCents).toBe(7000);
+    expect(cancelled.refund).toEqual({ owedCents: 7000, repaidCents: 0 });
+    const unpaid = move(place([{ itemId: "kota", qty: 1 }]), { to: "cancelled", seen: "new", by: "s", at: NOW, reason: "x" });
+    expect(unpaid.dueCents).toBe(0);
     expect(unpaid.refund).toBeUndefined();
   });
 });

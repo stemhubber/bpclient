@@ -1,7 +1,7 @@
 // Rules for the old screens and the old order shapes. They stay until the
 // switch in step 8. New code uses the pilot rules in index.js; toLegacyRows
 // lets the old screens show pilot orders too.
-import { unitsLeft } from "./changes.js";
+import { unitsLeft } from "./due.js";
 
 export const ORDER_SCHEMA_VERSION = 2;
 export const CURRENCY = "ZAR";
@@ -120,9 +120,6 @@ export function canTransition(from, to) {
   return allowedNextStatuses(from).includes(to);
 }
 
-// Expand a schemaVersion 2 order into the per-item rows that the existing
-// views (kitchen, tracker, stats, stock, receipt) were built around. Legacy
-// per-item docs pass through untouched.
 // Pilot steps (section 6) as the old screens name them.
 export const LEGACY_STATUS = {
   new: "Pending",
@@ -161,9 +158,17 @@ function pilotRows(order) {
       rows.push({ ...base, product: { id: change.swapTo.itemId, name: label(change.swapTo.name, change.swapTo.size), price: change.chargedUnitCents / 100 } });
     }
   });
+  // An order with nothing left (everything ran out) still shows, as one row.
+  if (rows.length === 0 && order.lines[0]) {
+    const first = order.lines[0];
+    rows.push({ ...base, product: { id: first.itemId, name: label(first.name, first.size), price: 0 } });
+  }
   return rows;
 }
 
+// Expand a schemaVersion 2 order into the per-item rows that the existing
+// views (kitchen, tracker, stats, stock, receipt) were built around. Legacy
+// per-item docs pass through untouched, and pilot orders become rows too.
 export function toLegacyRows(order) {
   if (Array.isArray(order?.lines)) return pilotRows(order);
   if (order?.schemaVersion !== ORDER_SCHEMA_VERSION) return [order];

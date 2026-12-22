@@ -2,15 +2,22 @@
 // (sections 1 and 4). Collect orders have no area and no fee.
 import { fail } from "./errors.js";
 import { openSession, shopOpenState } from "./hours.js";
-import { localMoment, localParts, toMinutes } from "./time.js";
+import { localMoment, toMinutes } from "./time.js";
 
 // area = { id, name, feeCents, lastTime: "21:30", paused: false }
 // The last time is counted within the current opening, so a shop open from
 // 18:00 to 02:00 with a last time of "01:00" delivers until 1 in the morning.
+// A last time before the opening started means this opening takes no
+// deliveries, unless the opening runs past midnight and the last time falls
+// before it closes. With hours 08:00-14:00 and 17:00-21:00 and a last time of
+// 13:30, the evening opening takes no deliveries.
 export function lastDeliveryMs(area, session) {
   const last = toMinutes(area.lastTime);
-  const opening = localParts(session.startMs).minutes;
-  return localMoment(session.startMs, last, last >= opening ? 0 : 1);
+  const sameDay = localMoment(session.startMs, last, 0);
+  if (sameDay >= session.startMs) return sameDay;
+  const nextDay = localMoment(session.startMs, last, 1);
+  if (nextDay <= session.endMs) return nextDay;
+  return session.startMs - 1;
 }
 
 // Works out the fee for an order, or stops with SHOP_CLOSED or AREA_CLOSED.
@@ -23,7 +30,13 @@ export function deliveryFee(shop, { how, areaId }, ms) {
   const area = (shop.areas || []).find((candidate) => candidate.id === areaId);
   if (!area) fail("AREA_CLOSED", "This shop does not deliver to that area.", { areaId, reason: "unknown" });
   if (area.paused) fail("AREA_CLOSED", `Deliveries to ${area.name} are paused.`, { areaId, reason: "paused" });
-  if (area.lastTime && ms > lastDeliveryMs(area, openSession(shop.hours, ms))) {
+  let lastMs = Infinity;
+  try {
+    if (area.lastTime) lastMs = lastDeliveryMs(area, openSession(shop.hours, ms));
+  } catch (error) {
+    fail("AREA_CLOSED", `Deliveries to ${area.name} are not set up.`, { areaId, reason: "setup" });
+  }
+  if (ms > lastMs) {
     fail("AREA_CLOSED", `The last delivery to ${area.name} was at ${area.lastTime}.`, { areaId, reason: "late" });
   }
   if (!Number.isInteger(area.feeCents) || area.feeCents < 0) {

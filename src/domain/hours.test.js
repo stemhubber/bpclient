@@ -139,4 +139,23 @@ describe("delivery areas", () => {
     expect(() => deliveryFee(shop, { how: "drone" }, jhb("2026-12-22T12:00")))
       .toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
   });
+
+  test("with split hours, a last time in the morning means no deliveries in the evening opening", () => {
+    const split = {
+      takingOrders: true,
+      hours: { tue: [{ open: "08:00", close: "14:00" }, { open: "17:00", close: "21:00" }] },
+      areas: [{ id: "centre", name: "Town centre", feeCents: 1500, lastTime: "13:30", paused: false }],
+    };
+    expect(deliveryFee(split, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T13:00")).feeCents).toBe(1500);
+    expect(() => deliveryFee(split, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T18:00")))
+      .toThrow(expect.objectContaining({ code: "AREA_CLOSED", details: expect.objectContaining({ reason: "late" }) }));
+  });
+
+  test("settings that cannot be read refuse cleanly instead of crashing", () => {
+    expect(shopOpenState({ hours: { tue: [{ open: "8:00", close: "17:00" }] } }, jhb("2026-12-22T09:00")))
+      .toEqual({ open: false, reason: "setup" });
+    const badArea = { ...shop, areas: [{ id: "x", name: "X", feeCents: 100, lastTime: "9pm" }] };
+    expect(() => deliveryFee(badArea, { how: "delivery", areaId: "x" }, jhb("2026-12-22T12:00")))
+      .toThrow(expect.objectContaining({ code: "AREA_CLOSED", details: expect.objectContaining({ reason: "setup" }) }));
+  });
 });

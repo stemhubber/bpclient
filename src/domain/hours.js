@@ -53,8 +53,16 @@ export function validateHours(hours) {
 
 // Whether a shop takes new orders right now: within its hours, and not
 // stopped by staff. The board signal check (section 7) is done by the server.
+// Hours that cannot be read count as closed, so a typing mistake in the
+// setup stops orders instead of crashing them.
 export function shopOpenState(shop, ms) {
   if (shop?.takingOrders === false) return { open: false, reason: "stopped" };
-  if (!isOpenAt(shop?.hours, ms)) return { open: false, reason: "hours" };
+  let open;
+  try {
+    open = isOpenAt(shop?.hours, ms);
+  } catch (error) {
+    return { open: false, reason: "setup" };
+  }
+  if (!open) return { open: false, reason: "hours" };
   return { open: true, reason: null };
 }
