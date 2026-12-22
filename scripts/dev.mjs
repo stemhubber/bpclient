@@ -3,7 +3,7 @@
 // together. Everything uses the project ID "demo-bitepilot", which can only
 // reach the emulators, so no Google sign-in is needed and nothing live is
 // touched (docs/10-delivery/handover.md, rule 1).
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,19 @@ for (const [label, folder] of [["app", root], ["functions", join(root, "function
     run("npm ci --no-fund --no-audit", folder);
   }
 }
+
+// Build the functions once, then keep rebuilding them on every change while
+// the emulators run. The emulators reload the function when lib/ changes.
+const functionsDir = join(root, "functions");
+run("node build.mjs", functionsDir);
+const watcher = spawn(process.execPath, ["build.mjs", "--watch"], { cwd: functionsDir, stdio: "inherit" });
+let stopping = false;
+process.on("exit", () => { stopping = true; watcher.kill(); });
+watcher.on("exit", (code) => {
+  if (!stopping) console.warn(`
+WARNING: the functions rebuild stopped (code ${code}). Server changes will not show until you restart npm run dev.
+`);
+});
 
 // The app runs inside the emulator session and stops it on exit (Ctrl+C).
 run(

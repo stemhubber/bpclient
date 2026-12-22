@@ -1,0 +1,12 @@
+{
+  "about": "Price cases shared by the app test (src/domain/prices.test.js) and the functions test (functions/test/prices.test.js), so phone and server must agree.",
+  "cases": [
+    { "name": "one item", "cart": [{ "id": 1, "name": "Kota", "price": 35 }], "totalCents": 3500 },
+    { "name": "repeated taps", "cart": [{ "id": 1, "name": "Kota", "price": 35 }, { "id": 1, "name": "Kota", "price": 35 }], "totalCents": 7000 },
+    { "name": "cents survive", "cart": [{ "id": 1, "name": "Kota", "price": 35 }, { "id": 2, "name": "Chips", "price": 12.5 }], "totalCents": 4750 },
+    { "name": "no float drift", "cart": [{ "id": 3, "name": "Sweet", "price": 0.1 }, { "id": 4, "name": "Sour", "price": 0.2 }], "totalCents": 30 },
+    { "name": "price as text", "cart": [{ "id": 5, "name": "Pie", "price": "19.99" }], "totalCents": 1999 },
+    { "name": "unreadable price counts nothing", "cart": [{ "id": 6, "name": "Mystery", "price": "abc" }], "totalCents": 0 },
+    { "name": "empty cart", "cart": [], "totalCents": 0 }
+  ]
+}
