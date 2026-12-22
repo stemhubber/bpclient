@@ -28,8 +28,11 @@ const RECORDS = [
 const START = String.raw`(?:^|[;&|(\n]|\bthen\b|\bdo\b)\s*(?:&\s*)?(?:\w+=\S*\s+)*`;
 // eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: as above.
 const GH = String.raw`(?:"(?:[^"\n]*[\\/])?gh(?:\.exe)?"|'(?:[^'\n]*[\\/])?gh(?:\.exe)?'|(?:[^\s"';&|]*[\\/])?gh(?:\.exe)?)\s+`;
-// gh's own flags may come first, as `-R owner/repo` or `-R=owner/repo`.
-const CREATE_PR = new RegExp(START + GH + String.raw`(?:--?[\w-]+(?:=\S*|\s+\S+)?\s+)*pr\s+(?:create|new)\b`, "i");
+// gh's own flags may come first, as `-R owner/repo` or `-R=owner/repo`. Each
+// part can match only one way (a value never starts with "-"), so a long run
+// of flags cannot make the match slow enough to time the hook out.
+// eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: unambiguous, and timed at under 50 ms on 20,000-character hostile commands.
+const CREATE_PR = new RegExp(START + GH + String.raw`(?:-{1,2}\w[\w-]*(?:=\S*|\s+[^\s-]\S*)?\s+)*pr\s+(?:create|new)\b`, "i");
 const CREATE_VIA_API = new RegExp(START + GH + String.raw`api\b[^\n;&|]*\/pulls(?=["'\s]|$)[^\n;&|]*`, "i");
 const API_WRITES = /(?:^|\s)(?:-f|-F|--field|--raw-field|--input)\b|(?:-X|--method)[\s=]*["']?POST/;
 const MOVES_HEAD = /\bgit\s+(?:-\S+\s+\S+\s+)*(?:commit|merge|rebase|cherry-pick|revert|reset|checkout|switch|pull|am)\b/i;
