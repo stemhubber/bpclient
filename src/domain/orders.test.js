@@ -109,3 +109,47 @@ describe("legacy compatibility", () => {
     expect(storeIdVariants(undefined)).toEqual([]);
   });
 });
+
+describe("pilot orders on the old screens", () => {
+  const pilot = {
+    shopId: "sample-grill",
+    number: 7,
+    placedAt: 1_700_000_000_000,
+    status: "preparing",
+    lines: [
+      { itemId: "kota", name: "Kota", size: null, unitCents: 3500, qty: 2, lineCents: 7000, ifOut: "contact" },
+      { itemId: "wings", name: "Wings", size: "6 pieces", unitCents: 6000, qty: 1, lineCents: 6000, ifOut: "swap" },
+    ],
+    changes: [
+      { lineIndex: 0, action: "leave_out", qty: 1 },
+      { lineIndex: 1, action: "swap", qty: 1, swapTo: { itemId: "chips", name: "Chips", size: null, unitCents: 1250 }, chargedUnitCents: 1250 },
+    ],
+    feeCents: 0,
+    totalCents: 13000,
+    dueCents: 4750,
+  };
+
+  test("become one row per unit still being made, with old status names", () => {
+    const rows = toLegacyRows(pilot);
+    expect(rows.map((r) => r.product.name)).toEqual(["Kota", "Chips"]);
+    expect(rows[0]).toMatchObject({ id: "1700000000000-7", orderNumber: 7, storeId: "sample-grill", status: "Preparing", totalCents: 4750 });
+    expect(receiptTotalCents(rows)).toBe(4750);
+  });
+
+  test("carry no customer details", () => {
+    expect(toLegacyRows(pilot)[0].user).toEqual({ uid: null, name: "Order 7" });
+  });
+
+  test("map every pilot step to a status the old screens know", () => {
+    ["new", "preparing", "ready", "on_the_way", "collected", "delivered", "cancelled"].forEach((status) => {
+      expect(["Pending", "Preparing", "Ready", "Completed", "Cancelled"]).toContain(toLegacyRows({ ...pilot, status })[0].status);
+    });
+  });
+
+  test("an order where everything ran out still shows, as cancelled", () => {
+    const allOut = { ...pilot, status: "cancelled", changes: [{ lineIndex: 0, action: "leave_out", qty: 2 }, { lineIndex: 1, action: "leave_out", qty: 1 }], dueCents: 0 };
+    const rows = toLegacyRows(allOut);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "Cancelled", totalCents: 0, orderNumber: 7 });
+  });
+});
