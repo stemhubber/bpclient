@@ -28,3 +28,8 @@ dist
 build
 /backend
 firebase-debug.log
+
+# firebase emulators
+.firebase/
+*-debug.log
+firebase-export-*/
