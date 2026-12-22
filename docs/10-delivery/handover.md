@@ -28,7 +28,7 @@ Work through steps 1 to 5 in section 5 below, one at a time. They run entirely o
 | `docs/` | All planning documents, including this one |
 | `.claude/` | The pre-PR review and its gate |
 
-`MenuManager.jsx` has `testerMode = true`. That shows a button which can overwrite a shop's live menu. It must be `false` before this code is released. Ask the owner before changing it, because they set it.
+`MenuManager.jsx` had `testerMode = true` in the working folder. That shows a button which can overwrite a shop's live menu. The owner agreed on 22 December 2026 to commit it as `false`. Keep it `false` in every commit.
 
 ## 3. Rules
 
@@ -146,4 +146,4 @@ Update the table below in the same pull request, so the next session knows where
 
 | Task | Status | Pull request | Not tested, or left over |
 |---|---|---|---|
-| Section 4, baseline | Not started | | |
+| Section 4, baseline | Done. Pull request open | `pilot-baseline` into `pilot` | Three commits as agreed with the owner, plus this table. Tests (13) and build pass. Nothing run in a browser. The photo picker is not wired to any screen. `pilot` is a copy of `main` at `187b498` |
