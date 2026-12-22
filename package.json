@@ -29,7 +29,8 @@
     "deploy": "node scripts/deploy.mjs",
     "test:functions": "npm --prefix functions test",
     "reset": "npm --prefix functions run --silent reset",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "quality": "node scripts/quality.mjs"
   },
   "eslintConfig": {
     "extends": [
@@ -50,6 +51,7 @@
     ]
   },
   "devDependencies": {
+    "eslint-plugin-sonarjs": "^4.2.3",
     "firebase-tools": "^15.40.0"
   }
 }

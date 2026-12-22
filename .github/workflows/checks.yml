@@ -1,8 +1,8 @@
 name: Checks
 
-# The same checks as `npm run check` on a computer. GitHub's free minutes
-# have run out on this account before; when that happens, run
-# `npm run check` locally and paste the results in the pull request.
+# The same checks as `npm run check` and `npm run quality` on a computer.
+# GitHub's free minutes have run out on this account before; when that
+# happens, run both locally and paste the results in the pull request.
 on:
   pull_request:
   push:
@@ -44,3 +44,32 @@ jobs:
           npm --prefix functions ci --no-fund --no-audit
       - name: Run every check
         run: npm run check
+
+  # The SonarQube-style gate on the pull request's new code (scripts/quality.mjs).
+  quality:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The gate compares with the base branch, so it needs the history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - name: Install
+        run: |
+          npm ci --no-fund --no-audit
+          npm --prefix functions ci --no-fund --no-audit
+      - name: Quality gate on new code
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node scripts/quality.mjs --base "origin/$BASE" --report quality-report.md
+      - name: Show the report
+        if: always()
+        run: if [ -f quality-report.md ]; then cat quality-report.md >> "$GITHUB_STEP_SUMMARY"; fi

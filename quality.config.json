@@ -1,0 +1,45 @@
+{
+  "$comment": "Settings for the quality gate (scripts/quality.mjs). The gate conditions match SonarQube's default 'Sonar way' gate for new code. Lowering a threshold or adding an exclusion needs the owner's agreement; the report warns when this file changes.",
+  "sources": [
+    "src/**",
+    "functions/src/**",
+    "functions/scripts/**",
+    "functions/test/**",
+    "functions/build.mjs",
+    "scripts/**",
+    "tests/**",
+    ".claude/hooks/**"
+  ],
+  "extensions": [".js", ".jsx", ".mjs", ".cjs"],
+  "exclude": ["**/node_modules/**", "build/**", "functions/lib/**"],
+  "tests": ["**/*.test.{js,jsx,mjs,cjs}", "tests/**", "functions/test/**", "src/setupTests.js"],
+  "coverageExclusions": {
+    "scripts/**": "Command-line tools (dev, check, deploy, quality). They are checked by running them, and each run is reported in the pull request.",
+    "functions/build.mjs": "The build tool. Every functions test runs the bundle it makes.",
+    "functions/scripts/reset.js": "Writes the sample data into the emulators only. `npm run check` runs it before the rules tests, and it prints a fingerprint that must not change.",
+    ".claude/hooks/**": "Claude Code hooks. They are checked by running them against real commands."
+  },
+  "duplication": {
+    "$comment": "A block counts as duplicated when at least minLines lines of code, with at least minChars characters that are not spaces, appear more than once in the project. Blank lines, comments, imports and lines of only brackets are skipped.",
+    "minLines": 10,
+    "minChars": 250
+  },
+  "gate": {
+    "newBugs": 0,
+    "newVulnerabilities": 0,
+    "hotspotsReviewedPercent": 100,
+    "maintainabilityRating": "A",
+    "coveragePercent": 80,
+    "duplicationPercent": 3,
+    "$comment": "Like SonarQube, coverage and duplication are not checked when the branch adds fewer than smallChangesetLines lines of code.",
+    "smallChangesetLines": 20
+  },
+  "debt": {
+    "$comment": "Minutes to fix each code smell, and the minutes SonarQube allows to write one line of code. Cognitive complexity costs 5 minutes plus 1 per point over the limit, as SonarQube counts it.",
+    "minutesPerSmell": 5,
+    "minutesPerLine": 30
+  },
+  "rules": {
+    "sonarjs/cognitive-complexity": ["error", 15]
+  }
+}
