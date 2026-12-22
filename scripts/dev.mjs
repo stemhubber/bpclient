@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 const PROJECT_ID = "demo-bitepilot";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-function run(command, cwd = root) {
-  const result = spawnSync(command, { cwd, stdio: "inherit", shell: true });
+function run(command, cwd = root, env = process.env) {
+  const result = spawnSync(command, { cwd, stdio: "inherit", shell: true, env });
   // Ctrl+C stops the session on purpose: not a failure.
   if (result.signal) process.exit(0);
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -46,7 +46,12 @@ WARNING: the functions rebuild stopped (code ${code}). Server changes will not s
 `);
 });
 
-// The app runs inside the emulator session and stops it on exit (Ctrl+C).
+// Sample data is loaded fresh, then the app runs inside the emulator session
+// and stops it on exit (Ctrl+C). `npm run reset` reloads it at any time.
+// The emulator normally allows 10 seconds to load the functions; this
+// computer has been seen to need longer on a first start.
 run(
-  `npx --no-install firebase emulators:exec --project ${PROJECT_ID} --only auth,firestore,functions,storage --ui "npm start"`
+  `npx --no-install firebase emulators:exec --project ${PROJECT_ID} --only auth,firestore,functions,storage --ui "node scripts/start-with-sample-data.mjs"`,
+  root,
+  { ...process.env, FUNCTIONS_DISCOVERY_TIMEOUT: process.env.FUNCTIONS_DISCOVERY_TIMEOUT || "60" }
 );

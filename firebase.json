@@ -17,6 +17,7 @@
         ".git",
         "src",
         "test",
+        "scripts",
         "build.mjs",
         "firebase-debug.log",
         "firebase-debug.*.log",

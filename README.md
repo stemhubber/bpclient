@@ -21,6 +21,17 @@ Local runs use the project ID `demo-bitepilot`, which can only reach the emulato
 | `npm run dev` | Emulators and app together |
 | `npm test` | App tests |
 | `npm run test:functions` | Builds the server functions, then tests the built copy |
+| `npm run reset` | Clears the database and staff accounts in the running emulators, then loads the sample data again. Uploaded files are kept |
+
+### Sample data
+
+Every `npm run dev` starts with the same made-up data, from `functions/scripts/sample-data.js`. `npm run reset` loads it again while the emulators run, and prints a fingerprint that is the same every time.
+
+- **Sample Grill** (`sample-grill`): collect and delivery, three areas (one paused), open late on Friday and Saturday. Orders in every step, plus a changed order, a paid order and one the driver could not deliver.
+- **Sample Bakery** (`sample-bakery`): collect only, mornings. Orders in every collect step.
+- **Staff** in both shops: owner, manager, kitchen and driver, signed in as for example `owner@sample-grill.example`. The emulator screen at http://127.0.0.1:4000 lists them. `removed@sample-grill.example` was removed from the grill, and the grill's owner also works in the bakery's kitchen.
+
+All names, phone numbers (`+2700...`), emails (`.example`) and addresses are invented. The reset refuses to run against anything but the emulators on this computer with a `demo-` project.
 
 The server functions are written in `functions/src` and bundled with esbuild into `functions/lib/index.js`, together with the shared order rules from `src/domain`. The app and the server therefore run the same rules. `npm run dev` rebuilds the bundle on every change, and the price cases in `src/domain/price-cases.json` are tested on both sides.
 
