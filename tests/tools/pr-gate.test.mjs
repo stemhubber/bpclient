@@ -60,6 +60,16 @@ test("allows a pull request when all three passes match the commit and base", ()
   assert.equal(decide("PowerShell", { command: "gh pr create -B base-branch -t x -b y" }), "allow");
   assert.equal(decide("Bash", { command: "gh api repos/o/r/pulls -f base=base-branch -f head=feature" }), "allow");
   assert.equal(decide("mcp__github__create_pull_request", { base: "base-branch", head: "feature" }), "allow");
+  // In gh api, -H is a header and head= names the branch.
+  const api = 'gh api repos/o/r/pulls -H "Accept: application/vnd.github+json" -f head=feature -f base=base-branch';
+  assert.equal(decide("Bash", { command: api }), "allow");
+});
+
+test("gh's own flags before 'pr create' do not get past the gate", () => {
+  writeRecords({ "code-review": null });
+  for (const command of ["gh -R o/r pr create --base base-branch", "gh -R=o/r pr create --base base-branch", "gh --repo=o/r pr create --base base-branch"]) {
+    assert.match(decide("Bash", { command }), /No bitepilot-code-review pass/, command);
+  }
 });
 
 test("refuses when any pass is missing, and names each one", () => {
