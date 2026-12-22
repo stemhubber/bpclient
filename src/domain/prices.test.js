@@ -9,9 +9,13 @@ describe("shared price cases, in the app", () => {
     expect(cartTotalCents(cart)).toBe(totalCents);
   });
 
-  test.each(quotes.map((q) => [q.name, q]))("quote: %s", (_, { at, request, expect: want, error }) => {
-    const quote = () => quoteOrder({ shop, menu, request, nowMs: Date.parse(at) });
-    if (error) expect(quote).toThrow(expect.objectContaining({ code: error }));
-    else expect(quote()).toMatchObject(want);
+  const quote = ({ at, request }) => quoteOrder({ shop, menu, request, nowMs: Date.parse(at) });
+
+  test.each(quotes.filter((q) => !q.error).map((q) => [q.name, q]))("quote: %s", (_, q) => {
+    expect(quote(q)).toMatchObject(q.expect);
+  });
+
+  test.each(quotes.filter((q) => q.error).map((q) => [q.name, q]))("quote refused: %s", (_, q) => {
+    expect(() => quote(q)).toThrow(expect.objectContaining({ code: q.error }));
   });
 });

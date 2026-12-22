@@ -1,5 +1,9 @@
 rules_version = '2';
 
+// For the new BitePilot project only. Never deploy these rules to the old
+// project order-sys-ba469: its screens read and write from the browser, and
+// would stop working. The deploy script (task 1.5) refuses that project.
+
 // Refuse everything until photo uploads are designed (pilot architecture, section 8).
 service firebase.storage {
   match /b/{bucket}/o {

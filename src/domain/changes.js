@@ -17,7 +17,9 @@ export function applyChange(order, change, { menu, by, at }) {
   if (!CHANGE_ALLOWED_IN.includes(order.status)) {
     fail("CHANGE_NOT_ALLOWED", "Items can only be changed while the order is new or being prepared.", { status: order.status });
   }
-  const line = order.lines?.[change.lineIndex];
+  // A whole number only: the money rules match changes to lines with ===, so
+  // a "0" would never be counted and the customer would still pay for it.
+  const line = Number.isInteger(change.lineIndex) ? order.lines?.[change.lineIndex] : null;
   if (!line) fail("BAD_REQUEST", "That item is not on this order.");
   const left = unitsLeft(order, change.lineIndex);
   const qty = change.qty ?? left;

@@ -1,4 +1,14 @@
 import { STATUSES, canMove, cannotDeliver, customerCanAddNote, customerCanCancel, move, needsCheck, nextSteps } from "./steps";
+import { DomainError } from "./errors";
+
+// What an attempt ends in: the new status, or the error code.
+function outcome(attempt) {
+  try {
+    return { status: attempt().status };
+  } catch (error) {
+    return { code: error.code };
+  }
+}
 
 const order = (status, how = "collect", qty = 1) => ({
   status,
@@ -38,8 +48,7 @@ describe("every allowed and refused step", () => {
         test(`${how}: ${from} -> ${to} is ${allowed ? "allowed" : "refused"}`, () => {
           expect(canMove(order(from, how), to)).toBe(allowed);
           const attempt = () => move(order(from, how), { to, seen: from, by: "staff-1", at: 1000, reason: "Customer asked", checked: true });
-          if (allowed) expect(attempt().status).toBe(to);
-          else expect(attempt).toThrow(expect.objectContaining({ code: "STEP_NOT_ALLOWED" }));
+          expect(outcome(attempt)).toEqual(allowed ? { status: to } : { code: "STEP_NOT_ALLOWED" });
         });
       });
     });
@@ -115,6 +124,19 @@ describe("cannot deliver", () => {
       .toThrow(expect.objectContaining({ code: "STEP_NOT_ALLOWED" }));
     expect(() => cannotDeliver(order("on_the_way", "delivery"), { seen: "on_the_way", by: "d", at: 1, reason: "" }))
       .toThrow(expect.objectContaining({ code: "REASON_NEEDED" }));
+  });
+
+  test("from a screen that is out of date, stops with ORDER_MOVED", () => {
+    expect(() => cannotDeliver(order("delivered", "delivery"), { seen: "on_the_way", by: "d", at: 1, reason: "x" }))
+      .toThrow(expect.objectContaining({ code: "ORDER_MOVED", details: { status: "delivered", version: 4 } }));
+  });
+});
+
+describe("errors", () => {
+  test("travel in the one form the app and the server share", () => {
+    const error = new DomainError("ORDER_MOVED", "Someone else has already moved this order.", { status: "ready" });
+    expect(JSON.parse(JSON.stringify(error))).toEqual({ code: "ORDER_MOVED", message: "Someone else has already moved this order.", details: { status: "ready" } });
+    expect(new DomainError("BAD_REQUEST", "No.").toJSON()).toEqual({ code: "BAD_REQUEST", message: "No.", details: null });
   });
 });
 
