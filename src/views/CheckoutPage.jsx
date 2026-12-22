@@ -5,8 +5,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import AuthPage from '../auth/AuthPages';
 import { StoreController } from '../services/StoreController';
 import OrderService from '../services/OrderService';
+import { checkoutPayload } from '../domain/orders';
 
-const CheckoutPage = ({ order, handleConfirmAndPay, user, setUser, calculateTotal, store }) => {
+const CheckoutPage = ({ order, handleConfirmAndPay, user, setUser, calculateTotal }) => {
   const [paymentMethod, setPaymentMethod] = useState('instore');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
@@ -28,13 +29,7 @@ const CheckoutPage = ({ order, handleConfirmAndPay, user, setUser, calculateTota
     setStatus('Processing order...');
 
     try {
-      const payload = {
-        orderKey,
-        paymentMethod,
-        note,
-        user: {uid: user.uid, name: user.name},
-        storeId: store?.id || id,
-      };
+      const payload = checkoutPayload({ routeStoreId: id, orderKey, paymentMethod, note, user });
 
       const created = await handleConfirmAndPay(payload);
       if(created) {

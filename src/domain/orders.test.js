@@ -3,6 +3,9 @@ import {
   buildOrder,
   canTransition,
   cartTotalCents,
+  CHECKOUT_FAILED,
+  checkoutPayload,
+  customerMessage,
   formatRand,
   groupCartLines,
   receiptTotalCents,
@@ -70,6 +73,25 @@ describe("buildOrder", () => {
     expect(() => buildOrder({ ...base, cart: [] })).toThrow(/cart is empty/);
     expect(() => buildOrder({ ...base, storeId: undefined })).toThrow(/store/);
     expect(() => buildOrder({ ...base, user: null })).toThrow(/Log in/);
+  });
+});
+
+describe("checkout", () => {
+  test("the customer sees order problems, but never database or network errors", () => {
+    let problem = null;
+    try {
+      buildOrder({ cart: [], user, storeId: 4, nowMs: 1 });
+    } catch (error) {
+      problem = error;
+    }
+    expect(customerMessage(problem)).toBe("Your cart is empty.");
+    expect(customerMessage(new Error("FirebaseError: Missing or insufficient permissions."))).toBe(CHECKOUT_FAILED);
+    expect(customerMessage(undefined)).toBe(CHECKOUT_FAILED);
+  });
+
+  test("the order goes to the store in the address, not the last store opened", () => {
+    const payload = checkoutPayload({ routeStoreId: "5", orderKey: "key-1", paymentMethod: "cod", note: "", user });
+    expect(payload).toEqual({ orderKey: "key-1", paymentMethod: "cod", note: "", user: { uid: user.uid, name: user.name }, storeId: "5" });
   });
 });
 

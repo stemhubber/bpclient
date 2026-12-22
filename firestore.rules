@@ -1,5 +1,9 @@
 rules_version = '2';
 
+// For the new BitePilot project only. Never deploy these rules to the old
+// project order-sys-ba469: its screens read and write from the browser, and
+// would stop working. The deploy script (task 1.5) refuses that project.
+
 // Refuse everything. Browsers never write (pilot architecture, section 2),
 // and reading rules are added collection by collection in task 2.4.
 service cloud.firestore {

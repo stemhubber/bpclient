@@ -37,16 +37,14 @@ for (const [label, folder] of [["app", root], ["functions", join(root, "function
 // the emulators run. The emulators reload the function when lib/ changes.
 const functionsDir = join(root, "functions");
 run("node build.mjs", functionsDir);
+// The watcher prints its own build errors in this terminal. This script waits
+// on the emulator session below and cannot report anything until it ends.
 const watcher = spawn(process.execPath, ["build.mjs", "--watch"], { cwd: functionsDir, stdio: "inherit" });
-let stopping = false;
-process.on("exit", () => { stopping = true; watcher.kill(); });
-watcher.on("exit", (code) => {
-  if (!stopping) console.warn(`
-WARNING: the functions rebuild stopped (code ${code}). Server changes will not show until you restart npm run dev.
-`);
-});
+process.on("exit", () => watcher.kill());
 
 // The app runs inside the emulator session and stops it on exit (Ctrl+C).
 run(
   `npx --no-install firebase emulators:exec --project ${PROJECT_ID} --only auth,firestore,functions,storage --ui "npm start"`
 );
+// The session is over. Exit, or the watcher would keep this script running.
+process.exit(0);
