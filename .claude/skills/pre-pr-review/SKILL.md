@@ -29,7 +29,7 @@ If the diff mixes unrelated work, say so and suggest splitting it.
 npm run check
 ```
 
-It runs the app tests, the functions tests, the build into a temporary folder, and the rules tests against the emulators, then lists every result. A failure on code you did not touch still gets reported. Never skip, delete or loosen a test to get a pass.
+It runs the app tests, the functions tests, the PR gate's tests, the build into a temporary folder, and the rules tests against the emulators, then lists every result. A failure on code you did not touch still gets reported. Never skip, delete or loosen a test to get a pass.
 
 ## 3. Run the code review
 

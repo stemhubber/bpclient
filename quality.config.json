@@ -17,7 +17,7 @@
     "scripts/**": "Command-line tools (dev, check, deploy, quality). They are checked by running them, and each run is reported in the pull request.",
     "functions/build.mjs": "The build tool. Every functions test runs the bundle it makes.",
     "functions/scripts/reset.js": "Writes the sample data into the emulators only. `npm run check` runs it before the rules tests, and it prints a fingerprint that must not change.",
-    ".claude/hooks/**": "Claude Code hooks. They are checked by running them against real commands."
+    ".claude/hooks/**": "Claude Code hooks run as separate processes, so coverage cannot see them. tests/tools runs the PR gate the way Claude Code does, and `npm run check` includes those tests."
   },
   "duplication": {
     "$comment": "A block counts as duplicated when at least minLines lines of code, with at least minChars characters that are not spaces, appear more than once in the project. Blank lines, comments, imports and lines of only brackets are skipped.",

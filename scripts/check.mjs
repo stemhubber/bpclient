@@ -16,6 +16,8 @@ const buildDir = mkdtempSync(join(tmpdir(), "bitepilot-check-build-"));
 const checks = [
   ["App tests", "npx --no-install react-scripts test --watchAll=false", { CI: "true" }],
   ["Functions tests", "npm --prefix functions test", {}],
+  // The PR gate's own tests, in throwaway repositories.
+  ["Tool tests", "node --test tests/tools/*.test.mjs", {}],
   // Into a temporary folder, so build/ is never overwritten.
   ["Build", "npx --no-install react-scripts build", { CI: "false", BUILD_PATH: buildDir }],
   [
