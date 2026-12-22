@@ -126,6 +126,7 @@ function stop(message) {
 }
 
 const git = (...args) =>
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- reviewed: git is found on the developer's own PATH, like every other git command they run.
   execFileSync("git", ["-c", "core.quotePath=false", ...args], {
     cwd: root,
     encoding: "utf8",
