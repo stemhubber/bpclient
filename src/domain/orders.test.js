@@ -1,0 +1,111 @@
+import {
+  allowedNextStatuses,
+  buildOrder,
+  canTransition,
+  cartTotalCents,
+  formatRand,
+  groupCartLines,
+  receiptTotalCents,
+  storeIdVariants,
+  toCents,
+  toLegacyRows,
+} from "./orders";
+
+const kota = { id: 7, name: "Kota", price: 35, waitingTime: "10 minutes", description: "", image: "" };
+const chips = { id: 9, name: "Chips", price: 12.5, waitingTime: "5 minutes", description: "", image: "" };
+const user = { uid: "+27000000001", name: "Thandi" };
+
+describe("money", () => {
+  test("converts rands to integer cents without float drift", () => {
+    expect(toCents(12.5)).toBe(1250);
+    expect(toCents("0.1")).toBe(10);
+    expect(toCents(0.1 + 0.2)).toBe(30);
+    expect(toCents(-5)).toBe(0);
+    expect(toCents("abc")).toBe(0);
+  });
+
+  test("formats whole and fractional rand amounts", () => {
+    expect(formatRand(3500)).toBe("R35");
+    expect(formatRand(1250)).toBe("R12.50");
+  });
+});
+
+describe("cart grouping", () => {
+  test("collapses repeated taps into quantity lines", () => {
+    const lines = groupCartLines([kota, chips, kota]);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ name: "Kota", quantity: 2, unitPriceCents: 3500, lineTotalCents: 7000 });
+    expect(lines[1]).toMatchObject({ name: "Chips", quantity: 1, lineTotalCents: 1250 });
+  });
+
+  test("keeps decimal prices that the old parseInt total dropped", () => {
+    expect(cartTotalCents([kota, chips])).toBe(4750);
+  });
+
+  test("uses toJSON when cart entries are Product instances", () => {
+    const product = { toJSON: () => kota };
+    expect(groupCartLines([product])[0].name).toBe("Kota");
+  });
+});
+
+describe("buildOrder", () => {
+  const base = { cart: [kota, kota, chips], user, storeId: 4, paymentMethod: "cod", note: " no onions ", orderNumber: 23, nowMs: 1_700_000_000_000 };
+
+  test("creates one aggregate with a server-comparable total", () => {
+    const order = buildOrder(base);
+    expect(order.id).toBe("1700000000000-23");
+    expect(order.storeId).toBe("4");
+    expect(order.totalCents).toBe(8250);
+    expect(order.itemCount).toBe(3);
+    expect(order.payment).toEqual({ method: "cod", status: "unpaid" });
+    expect(order.note).toBe("no onions");
+    expect(order.statusHistory).toEqual([{ status: "Pending", atMs: 1_700_000_000_000 }]);
+  });
+
+  test("falls back to in-store payment for unknown methods", () => {
+    expect(buildOrder({ ...base, paymentMethod: "online" }).payment.method).toBe("instore");
+  });
+
+  test("rejects an empty cart, a missing store or a missing user", () => {
+    expect(() => buildOrder({ ...base, cart: [] })).toThrow(/cart is empty/);
+    expect(() => buildOrder({ ...base, storeId: undefined })).toThrow(/store/);
+    expect(() => buildOrder({ ...base, user: null })).toThrow(/Log in/);
+  });
+});
+
+describe("status transitions", () => {
+  test("moves forward or cancels, never backwards", () => {
+    expect(allowedNextStatuses("Pending")).toEqual(["Preparing", "Ready", "Completed", "Cancelled"]);
+    expect(canTransition("Ready", "Completed")).toBe(true);
+    expect(canTransition("Ready", "Pending")).toBe(false);
+  });
+
+  test("terminal orders cannot change", () => {
+    expect(allowedNextStatuses("Completed")).toEqual([]);
+    expect(allowedNextStatuses("Cancelled")).toEqual([]);
+  });
+});
+
+describe("legacy compatibility", () => {
+  test("expands an aggregate into one row per unit for existing views", () => {
+    const order = { ...buildOrder({ cart: [kota, kota, chips], user, storeId: 4, orderNumber: 1, nowMs: 1 }), firestoreId: "abc" };
+    const rows = toLegacyRows(order);
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => r.product.name)).toEqual(["Kota", "Kota", "Chips"]);
+    expect(rows.every((r) => r.firestoreId === "abc" && r.id === order.id)).toBe(true);
+    expect(rows[2].product.price).toBe(12.5);
+    expect(receiptTotalCents(rows)).toBe(8250);
+  });
+
+  test("passes legacy per-item docs through and totals them", () => {
+    const legacy = { id: "1-2", product: { name: "Kota", price: 35 }, storeId: "4" };
+    expect(toLegacyRows(legacy)).toEqual([legacy]);
+    expect(receiptTotalCents([legacy, legacy])).toBe(7000);
+  });
+
+  test("matches both string and numeric legacy store ids", () => {
+    expect(storeIdVariants(4)).toEqual(["4", 4]);
+    expect(storeIdVariants("abc")).toEqual(["abc"]);
+    expect(storeIdVariants(undefined)).toEqual([]);
+  });
+});

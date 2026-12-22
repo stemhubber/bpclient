@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import OrderService from "../services/OrderService";
 import AdminView from "../views/AdminView";
 import CustomerOrdersView from "../views/CustomerOrdersView";
@@ -22,6 +22,7 @@ import { soundMap } from "../utils/Constants";
 import BusinessManager from "../views/businessManager/BusinessManager";
 import OfflineIndicator from "./OfflineIndicator";
 import AdminAuthWrapper from "../auth/AdminAuthWrapper";
+import { canTransition, cartTotalCents, toLegacyRows } from "../domain/orders";
 
 function HomePage() {
   const storeLoaderId = 1;
@@ -40,26 +41,43 @@ function HomePage() {
   const [stores, setStores] = useState([]);
   const [storeDetails, setStoreDetails] = useState([]);
 
+  const activeStoreId = storeDetails?.id;
+  const knownOrderIds = useRef(null);
+
   useEffect(() => {
+    setOrders([]);
+    knownOrderIds.current = null;
+    if (!activeStoreId) {
+      setLoading(false);
+      return undefined;
+    }
     setLoading(true);
     setError("");
-  
-    // Start listening to orders in real-time
-    const unsubscribe = OrderService.listenToOrders((liveOrders) => {
-      if (liveOrders) {
-        const storeOrders = liveOrders.filter((order)=> order.storeId == storeDetails.id);
 
-        if (storeOrders) setOrders(storeOrders);
-        playOrderSound(soundMap.new_orders);
+    // Only this store's orders are downloaded, not the whole collection.
+    const unsubscribe = OrderService.listenToStoreOrders(
+      activeStoreId,
+      (storeOrders) => {
+        const ids = new Set(storeOrders.map((order) => order.id));
+        const previous = knownOrderIds.current;
+        if (previous && [...ids].some((id) => !previous.has(id))) {
+          playOrderSound(soundMap.new_orders);
+        }
+        knownOrderIds.current = ids;
+        setOrders(storeOrders);
+        setLoading(false); // stop spinner once first live data is in
+      },
+      () => {
+        setError("Live orders could not be loaded. Check your connection and refresh.");
+        setLoading(false);
       }
-      setLoading(false); // stop spinner once first live data is in
-    });
-  
+    );
+
     // Cleanup when leaving page
     return () => {
       unsubscribe();
     };
-  }, [storeDetails]);
+  }, [activeStoreId]);
   
   useEffect(() => {
     const existingUser = sessionStorage.getItem('bitepilot_user');
@@ -91,23 +109,26 @@ function HomePage() {
     if (cart.length === 1) setShowCart(false);
   };
 
+  // Resolves true only after the order document is saved.
   const handleConfirmAndPay = async (payload) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0) return false;
 
     setLoading(true);
     setError("");
 
     try {
-      const created_orders = await OrderService.createOrders(cart,payload);
+      const createdOrder = await OrderService.createOrder(cart, payload);
       playOrderSound(soundMap.button_click);
-      setReceiptOrders(created_orders);
+      setReceiptOrders(toLegacyRows(createdOrder));
       setCart([]);
       setShowCart(false);
       setSuccessOrder(true);
+      return true;
     } catch (err) {
       console.error(err);
       setSuccessOrder(false);
-      setError("Failed to confirm and pay. Please try again.");
+      setError(err?.message || "Failed to confirm and pay. Please try again.");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -123,8 +144,12 @@ function HomePage() {
     setError("");
 
     try {
-      const orderToUpdate = orders.find((orderx) => orderId === orderx.id);
-      await OrderService.updateOrderStatus(orderToUpdate.firestoreId || orderId, newStatus);
+      const orderRows = orders.filter((orderx) => orderId === orderx.id);
+      const currentStatus = orderRows[0]?.status;
+      if (!canTransition(currentStatus, newStatus)) {
+        throw new Error(`Cannot move an order from ${currentStatus} to ${newStatus}.`);
+      }
+      await OrderService.updateOrderStatus(orderRows.map((row) => row.firestoreId), newStatus);
     } catch (err) {
       console.error(err);
       setError("Failed to update status. Please try again.");
@@ -133,10 +158,7 @@ function HomePage() {
     }
   };
 
-  const calculateTotal = (cart) => {
-    if (!Array.isArray(cart)) return 0;
-    return cart.reduce((sum, item) => sum + (item?.price? parseInt(item?.price) : 0), 0);
-  };
+  const calculateTotal = (cart) => cartTotalCents(cart) / 100;
 
   const handleStoreRegister = (newStore) => {
     const newId = stores.length + 1;
@@ -189,7 +211,7 @@ function HomePage() {
             <Route path="/stats" element={<StatsDashboard orders={orders}/>} />
             <Route path="/login" element={<AuthPage user={user} onUserLoggedIn={setUser}/>} />
             <Route path="/about" element={<AboutPage/>} />
-            <Route path="/checkout/:id" element={<CheckoutPage storeId={storeDetails} order={cart} handleConfirmAndPay={handleConfirmAndPay} user={user} setUser={setUser} calculateTotal={calculateTotal} totalOrders={orders?.length||1}/>} />
+            <Route path="/checkout/:id" element={<CheckoutPage store={storeDetails} order={cart} handleConfirmAndPay={handleConfirmAndPay} user={user} setUser={setUser} calculateTotal={calculateTotal}/>} />
             <Route path="/store/:id" element={<StoreSite stores={stores}/>} />
             <Route path="/register-store" element={<StoreRegistrationForm onRegister={handleStoreRegister} />} />
             <Route path="/manage/:id" element={<AdminAuthWrapper><BusinessManager user={user} stores={stores} store={storeDetails} setStore={setStoreDetails} orders={orders} products={products} /></AdminAuthWrapper>} />

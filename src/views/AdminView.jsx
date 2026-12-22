@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { soundMap } from "../utils/Constants";
 import { Link, useParams } from "react-router-dom";
 import StoreStatusController from "./StoreStatusController";
+import { ORDER_STATUSES, allowedNextStatuses, formatRand, toCents } from "../domain/orders";
 // import VoiceOrderCommand from "./VoiceOrderCommand";
 
 
@@ -43,7 +44,7 @@ const AdminView = ({ orders, onStatusChange, stores, onChangeStoreDetails }) => 
     return groups;
   }, {});
 
-  const statuses = ["Pending", "Preparing", "Ready", "Completed"];
+  const statuses = ORDER_STATUSES;
 
   const handleStatusChangeRequest = (orderId, status) => {
     setSelectedOrder(orderId);
@@ -75,8 +76,8 @@ const AdminView = ({ orders, onStatusChange, stores, onChangeStoreDetails }) => 
   }, {});
 
   const calculateTotal = (cart) => {
-    if (!Array.isArray(cart)) return 0;
-    return cart.reduce((sum, item) => sum + Number(item?.price || 0), 0);
+    if (!Array.isArray(cart)) return formatRand(0);
+    return formatRand(cart.reduce((sum, item) => sum + toCents(item?.price), 0));
   };
 
   return (
@@ -131,7 +132,7 @@ const AdminView = ({ orders, onStatusChange, stores, onChangeStoreDetails }) => 
                           <p>{index+1}. {product.name}</p>
                         </div>
                       ))}
-                      <h4>Total: R{calculateTotal(order.products)}</h4>
+                      <h4>Total: {calculateTotal(order.products)}</h4>
                     </div>
                     <div className="cart-item-actions">
                       <label htmlFor={`status-${order.id}`} className="cart-item-label">Change Status:</label>
@@ -140,8 +141,9 @@ const AdminView = ({ orders, onStatusChange, stores, onChangeStoreDetails }) => 
                         value={order.status}
                         onChange={(e) => handleStatusChangeRequest(order.id, e.target.value)}
                         className="cart-item-select"
+                        disabled={allowedNextStatuses(order.status).length === 0}
                       >
-                        {statuses.map(s => (
+                        {[order.status, ...allowedNextStatuses(order.status)].map(s => (
                           <option key={s} value={s}>{s}</option>
                         ))}
                       </select>

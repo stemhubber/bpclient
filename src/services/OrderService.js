@@ -1,82 +1,73 @@
 import { db } from "./firebase"; // your firebase config
-import { collection, addDoc, getDocs, updateDoc, doc, query, where, onSnapshot } from "firebase/firestore";
-import Order from "../models/Order";
+import { collection, doc, query, where, onSnapshot, setDoc, writeBatch, arrayUnion, serverTimestamp } from "firebase/firestore";
 import { formatTimestamp } from "../utils/utils";
+import { buildOrder, storeIdVariants, toLegacyRows } from "../domain/orders";
 
 const ordersCollection = collection(db, "orders");
 
 class OrderService {
-  static globalOrderNumber = 1;
-  static listenToOrders(callback) {
-    try {
-      return onSnapshot(ordersCollection, (snapshot) => {
-        const orders = snapshot.docs.map(doc => ({
-          ...doc.data(),
-          firestoreId: doc.id
-        }));
-        this.globalOrderNumber = orders?.length || 1;
-        console.log('Live backend ', orders.length);
-        
-        callback(orders);
-      });
-    } catch (error) {
-      console.error("Failed to listen to orders:", error);
-    }
-  }
-  
+  static storeOrderCount = 0;
 
-  static async saveOrder(order) {
-    try {
-      console.log(order);
-      
-      await addDoc(ordersCollection, order.toJSON());
-    } catch (error) {
-      console.error("Failed to save order:", error);
-    }
-  }
+  // Listens only to one store's orders. Rows are returned in the legacy
+  // per-item shape so existing views keep working with aggregate orders.
+  static listenToStoreOrders(storeId, callback, onError) {
+    const variants = storeIdVariants(storeId);
+    if (variants.length === 0) return () => {};
 
-  static async createOrders(cartProducts, payload) {
-    const createdOrders = [];
-
-    try {
-        this.globalOrderNumber = this.globalOrderNumber + Math.floor(Math.random()*3);
-      const orderNum = Date.now().toString()+"-"+this.globalOrderNumber;
-      for (const product of cartProducts) {
-        const newOrder = new Order(orderNum, product.toJSON(), null,null,payload.user, payload.storeId); // using timestamp for id
-        await this.saveOrder(newOrder);
-        createdOrders.push(newOrder);
+    const storeQuery = query(ordersCollection, where("storeId", "in", variants));
+    return onSnapshot(
+      storeQuery,
+      (snapshot) => {
+        const docs = snapshot.docs.map((d) => ({ ...d.data(), firestoreId: d.id }));
+        this.storeOrderCount = new Set(docs.map((o) => o.id)).size;
+        callback(docs.flatMap(toLegacyRows));
+      },
+      (error) => {
+        console.error("Failed to listen to orders:", error);
+        if (onError) onError(error);
       }
-    } catch (error) {
-      console.error("Failed to create orders:", error);
-    }
-
-    return createdOrders;
+    );
   }
 
-  static async updateOrderStatus(firestoreId, newStatus) {
-    try {
-      console.log("Updating ", firestoreId, "to", newStatus);
-      const formatDate = formatTimestamp(new Date(), true);
-      const orderRef = doc(db, "orders", firestoreId);
-      await updateDoc(orderRef, { status: newStatus, lastUpdated: formatDate });
-    } catch (error) {
-      console.error("Failed to update order status:", error);
-    }
+  // A fresh document id per checkout attempt. Reusing it on retry overwrites
+  // the same order instead of creating a duplicate.
+  static newOrderKey() {
+    return doc(ordersCollection).id;
   }
 
-  // Optional: load orders by userId if you add auth later
-  static async loadOrdersByStatus(status) {
-    try {
-      const q = query(ordersCollection, where("status", "==", status));
-      const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({
-        ...doc.data(),
-        firestoreId: doc.id
-      }));
-    } catch (error) {
-      console.error("Failed to load orders by status:", error);
-      return [];
-    }
+  // Writes the whole order as one document, so it either saves completely or
+  // not at all. Throws on failure; callers must not treat a return as success
+  // unless it resolves.
+  static async createOrder(cart, { orderKey, user, storeId, paymentMethod, note }) {
+    const order = buildOrder({
+      cart,
+      user,
+      storeId,
+      paymentMethod,
+      note,
+      orderNumber: this.storeOrderCount + 1,
+      nowMs: Date.now(),
+    });
+    const ref = orderKey ? doc(ordersCollection, orderKey) : doc(ordersCollection);
+    await setDoc(ref, { ...order, createdAt: serverTimestamp() });
+    return { ...order, firestoreId: ref.id };
+  }
+
+  // Updates every document that belongs to one order: a single doc for
+  // aggregate orders, one doc per item for legacy orders.
+  static async updateOrderStatus(firestoreIds, newStatus) {
+    const ids = [...new Set(firestoreIds)].filter(Boolean);
+    if (ids.length === 0) throw new Error("Order not found.");
+    const nowMs = Date.now();
+    const batch = writeBatch(db);
+    ids.forEach((id) => {
+      batch.update(doc(db, "orders", id), {
+        status: newStatus,
+        lastUpdated: formatTimestamp(new Date(nowMs), true),
+        statusHistory: arrayUnion({ status: newStatus, atMs: nowMs }),
+      });
+    });
+    await batch.commit();
   }
 }
 
