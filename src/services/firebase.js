@@ -32,7 +32,8 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 if (usingEmulators) {
-  const host = process.env.REACT_APP_EMULATOR_HOST || "127.0.0.1";
+  // The emulators listen on this computer only (firebase.json).
+  const host = "127.0.0.1";
   connectFirestoreEmulator(db, host, 8080);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
   // Other files call getStorage(app) themselves and get this same instance.

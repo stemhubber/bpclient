@@ -14,6 +14,8 @@ This installs what is missing, starts the Firebase emulators and opens the app a
 
 Local runs use the project ID `demo-bitepilot`, which can only reach the emulators. `npm start` on its own also points at the emulators. Only a production build, or `REACT_APP_FIREBASE_TARGET=live`, uses the live project.
 
+**The old screens show nothing locally.** The emulators refuse every read and write from a browser until the reading rules arrive in task 2.4, and the old screens expect the old data. New screens are built against the emulators from step 3.
+
 | Command | Does |
 |---|---|
 | `npm run dev` | Emulators and app together |
