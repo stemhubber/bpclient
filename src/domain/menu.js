@@ -48,15 +48,27 @@ function checkRequestLine(line, index) {
   }
 }
 
+// The limit is per item and size, however many lines it is split over.
+function checkTotals(requested) {
+  const totals = new Map();
+  requested.forEach((line, index) => {
+    const key = `${line.itemId}|${line.sizeId || ""}`;
+    const total = (totals.get(key) || 0) + line.qty;
+    if (total > MAX_QTY) fail("BAD_REQUEST", `Choose between 1 and ${MAX_QTY} of each item.`, { index });
+    totals.set(key, total);
+  });
+}
+
 // Prices the requested lines from the current menu. Stops with MENU_CHANGED,
 // listing every problem, if an item is gone, sold out or has lost its size.
 export function priceLines(menu, requested) {
   if (!Array.isArray(requested) || requested.length === 0) fail("BAD_REQUEST", "The order has no items.");
   if (requested.length > MAX_LINES) fail("BAD_REQUEST", `An order can have at most ${MAX_LINES} different items.`);
+  requested.forEach(checkRequestLine);
+  checkTotals(requested);
 
   const problems = [];
   const lines = requested.map((line, index) => {
-    checkRequestLine(line, index);
     const item = findItem(menu, line.itemId);
     const price = unitPrice(item, line.sizeId || null);
     if (price.problem) {

@@ -22,7 +22,7 @@ import { soundMap } from "../utils/Constants";
 import BusinessManager from "../views/businessManager/BusinessManager";
 import OfflineIndicator from "./OfflineIndicator";
 import AdminAuthWrapper from "../auth/AdminAuthWrapper";
-import { canTransition, cartTotalCents, toLegacyRows } from "../domain/orders";
+import { canTransition, cartTotalCents, customerMessage, toLegacyRows } from "../domain/orders";
 
 function HomePage() {
   const storeLoaderId = 1;
@@ -127,7 +127,7 @@ function HomePage() {
     } catch (err) {
       console.error(err);
       setSuccessOrder(false);
-      setError(err?.message || "Failed to confirm and pay. Please try again.");
+      setError(customerMessage(err));
       return false;
     } finally {
       setLoading(false);
@@ -211,7 +211,7 @@ function HomePage() {
             <Route path="/stats" element={<StatsDashboard orders={orders}/>} />
             <Route path="/login" element={<AuthPage user={user} onUserLoggedIn={setUser}/>} />
             <Route path="/about" element={<AboutPage/>} />
-            <Route path="/checkout/:id" element={<CheckoutPage store={storeDetails} order={cart} handleConfirmAndPay={handleConfirmAndPay} user={user} setUser={setUser} calculateTotal={calculateTotal}/>} />
+            <Route path="/checkout/:id" element={<CheckoutPage order={cart} handleConfirmAndPay={handleConfirmAndPay} user={user} setUser={setUser} calculateTotal={calculateTotal}/>} />
             <Route path="/store/:id" element={<StoreSite stores={stores}/>} />
             <Route path="/register-store" element={<StoreRegistrationForm onRegister={handleStoreRegister} />} />
             <Route path="/manage/:id" element={<AdminAuthWrapper><BusinessManager user={user} stores={stores} store={storeDetails} setStore={setStoreDetails} orders={orders} products={products} /></AdminAuthWrapper>} />
