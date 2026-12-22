@@ -111,7 +111,7 @@ const MenuManager = ({ products, storeInfo }) => {
             <i className="fa fa-print" /> Print
           </button>
           {testerMode && (
-            <button className="menu-btn-secondary" onClick={() => saveAll(manual_products)}>
+            <button className="menu-btn-secondary" onDoubleClick={() => saveAll(manual_products)}>
               <i className="fa fa-save" /> SaveAll {storeId} - {manual_products?.length}
             </button>
           )}

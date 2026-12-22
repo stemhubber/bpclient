@@ -1,0 +1,34 @@
+.image-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.image-picker-modal {
+  background: #fff;
+  padding: 1rem;
+  max-width: 90%;
+  max-height: 80%;
+  overflow: auto;
+  border-radius: 10px;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.image-thumb {
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: 0.2s;
+}
+
+.image-thumb:hover {
+  border-color: #007aff;
+}
