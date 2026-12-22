@@ -1,5 +1,7 @@
 # Known issues register
 
+> **Superseded for the current code** by [KNOWN-ISSUES.md](../KNOWN-ISSUES.md) (22 December 2026). Kept as the October audit; some issues here are fixed.
+
 Confirmed refers to source-observed behavior; no live production reproduction was performed. Severity estimates combine likely exposure and impact, and should be updated after rules/config verification.
 
 | ID | Status / severity | Evidence and impact | Workaround | Proposed fix / verification |

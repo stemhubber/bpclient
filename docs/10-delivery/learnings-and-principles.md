@@ -1,5 +1,7 @@
 # Learnings and engineering principles
 
+> Verified technical learnings from building the pilot are in [LEARNINGS.md](../LEARNINGS.md). This file keeps the October product lessons and principles.
+
 ## What the existing implementation taught us
 
 - A small owner-facing suite that joins ordering, kitchen work, customer receipts and readable stats has a coherent product shape.

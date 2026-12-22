@@ -1,5 +1,7 @@
 # Risks and decision records
 
+> All decisions, including these ADRs, are indexed in [DECISIONS.md](../DECISIONS.md) (22 December 2026).
+
 ## Unresolved risks/assumptions
 
 | ID | Unknown / assumption | Impact | Owner action |
