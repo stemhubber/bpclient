@@ -1,12 +1,15 @@
 import React from 'react';
 import './styles/ReceiptView.css';
 import { Link, useNavigate } from 'react-router-dom';
+import { formatRand, receiptTotalCents } from '../domain/orders';
 
 const ReceiptView = ({ orders, store, user, setSuccessOrder }) => {
-  
-  const orderId = orders[0]?.id;
-  const timestamp = new Date().toLocaleString();
-  const total = orders?.reduce((sum, p) => sum + Number(p?.product?.price || 0),0);
+
+  const orderId = orders?.[0]?.id;
+  // The time the order was placed, so a reprint shows the same date.
+  const placedAtMs = orders?.[0]?.createdAtMs || parseInt(String(orderId).split('-')[0], 10);
+  const timestamp = Number.isFinite(placedAtMs) ? new Date(placedAtMs).toLocaleString() : '';
+  const total = formatRand(receiptTotalCents(orders));
 
   const navigate = useNavigate();
 
@@ -28,7 +31,7 @@ const ReceiptView = ({ orders, store, user, setSuccessOrder }) => {
       <p>{store?.paymentDetails?.description}</p>
       <h2 className="receipt-subtext">Order <strong>#{orderId}</strong></h2>
       <p className="receipt-subtext">Date: {timestamp}</p>
-      <p><strong>{user.name}</strong> {user?.phone}</p>
+      {user && <p><strong>{user.name}</strong> {user.phone}</p>}
 
       <hr />
 
@@ -43,7 +46,7 @@ const ReceiptView = ({ orders, store, user, setSuccessOrder }) => {
 
       <div className="receipt-total">
         <strong>Total</strong>
-        <strong>R{total}</strong>
+        <strong>{total}</strong>
       </div>
 
       <p className="receipt-footer">Thank you for your order{user?` ${user.name}`:''}!</p>
