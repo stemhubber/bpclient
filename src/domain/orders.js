@@ -74,14 +74,32 @@ export function storeIdVariants(storeId) {
   return Number.isInteger(asNumber) && String(asNumber) === id ? [id, asNumber] : [id];
 }
 
+export const CHECKOUT_FAILED = "Failed to confirm and pay. Please try again.";
+
+// An error written for the customer. Every other error (Firestore, network)
+// stays in the console, and the customer sees CHECKOUT_FAILED instead.
+function forCustomer(message) {
+  return Object.assign(new Error(message), { forCustomer: true });
+}
+
+export function customerMessage(error) {
+  return error?.forCustomer ? error.message : CHECKOUT_FAILED;
+}
+
+// What the checkout sends. The store always comes from the address
+// (/checkout/:id), never from whichever store another screen opened last.
+export function checkoutPayload({ routeStoreId, orderKey, paymentMethod, note, user }) {
+  return { orderKey, paymentMethod, note, user: { uid: user?.uid, name: user?.name }, storeId: routeStoreId };
+}
+
 // Order ids keep the legacy `<epochMs>-<number>` shape because the kitchen and
 // tracker views sort by the timestamp prefix and read the number aloud.
 export function buildOrder({ cart, user, storeId, paymentMethod, note, orderNumber, nowMs }) {
   const items = groupCartLines(cart);
-  if (items.length === 0) throw new Error("Your cart is empty.");
+  if (items.length === 0) throw forCustomer("Your cart is empty.");
   const store = normalizeStoreId(storeId);
-  if (!store) throw new Error("This store could not be identified. Reopen the menu and try again.");
-  if (!user?.uid) throw new Error("Log in or register before placing your order.");
+  if (!store) throw forCustomer("This store could not be identified. Reopen the menu and try again.");
+  if (!user?.uid) throw forCustomer("Log in or register before placing your order.");
 
   const totalCents = items.reduce((sum, line) => sum + line.lineTotalCents, 0);
   const number = Math.max(1, Math.floor(Number(orderNumber) || 1));
