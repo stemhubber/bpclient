@@ -149,6 +149,33 @@ describe("delivery areas", () => {
     expect(deliveryFee(split, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T13:00")).feeCents).toBe(1500);
     expect(() => deliveryFee(split, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T18:00")))
       .toThrow(expect.objectContaining({ code: "AREA_CLOSED", details: expect.objectContaining({ reason: "late" }) }));
+    // Not even in the evening opening's first minute.
+    expect(() => deliveryFee(split, { how: "delivery", areaId: "centre" }, Date.parse("2026-12-22T17:00:30+02:00")))
+      .toThrow(expect.objectContaining({ code: "AREA_CLOSED", details: expect.objectContaining({ reason: "late" }) }));
+  });
+
+  test("the last time counts until the end of that minute", () => {
+    const at = (text) => Date.parse(`2026-12-22T${text}+02:00`);
+    expect(deliveryFee(shop, { how: "delivery", areaId: "hill" }, at("20:00:15")).feeCents).toBe(2500);
+    expect(deliveryFee(shop, { how: "delivery", areaId: "hill" }, at("20:00:59.999")).feeCents).toBe(2500);
+    expect(() => deliveryFee(shop, { how: "delivery", areaId: "hill" }, at("20:01:00")))
+      .toThrow(expect.objectContaining({ code: "AREA_CLOSED" }));
+  });
+
+  test("open all day with a last time of 00:00 delivers until midnight", () => {
+    const allDay = {
+      takingOrders: true,
+      hours: { tue: [{ open: "00:00", close: "00:00" }] },
+      areas: [{ id: "centre", name: "Town centre", feeCents: 1500, lastTime: "00:00", paused: false }],
+    };
+    expect(deliveryFee(allDay, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T00:30")).feeCents).toBe(1500);
+    expect(deliveryFee(allDay, { how: "delivery", areaId: "centre" }, jhb("2026-12-22T23:59")).feeCents).toBe(1500);
+  });
+
+  test("an area with no fee set refuses", () => {
+    const noFee = { ...shop, areas: [{ id: "x", name: "X", feeCents: null, lastTime: "20:00" }] };
+    expect(() => deliveryFee(noFee, { how: "delivery", areaId: "x" }, jhb("2026-12-22T12:00")))
+      .toThrow(expect.objectContaining({ code: "AREA_CLOSED", details: expect.objectContaining({ reason: "fee" }) }));
   });
 
   test("settings that cannot be read refuse cleanly instead of crashing", () => {

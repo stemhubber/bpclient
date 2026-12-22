@@ -10,14 +10,19 @@ import { localMoment, toMinutes } from "./time.js";
 // A last time before the opening started means this opening takes no
 // deliveries, unless the opening runs past midnight and the last time falls
 // before it closes. With hours 08:00-14:00 and 17:00-21:00 and a last time of
-// 13:30, the evening opening takes no deliveries.
+// 13:30, the evening opening takes no deliveries. A last time equal to the
+// opening's start means the end of the opening when it runs that long, as
+// "00:00" closing does in opening hours: open all day with a last time of
+// "00:00" delivers until midnight.
+// Returns the start of the last minute, when orders are taken until it ends,
+// or -Infinity when this opening takes no deliveries.
 export function lastDeliveryMs(area, session) {
   const last = toMinutes(area.lastTime);
   const sameDay = localMoment(session.startMs, last, 0);
-  if (sameDay >= session.startMs) return sameDay;
+  if (sameDay > session.startMs) return sameDay;
   const nextDay = localMoment(session.startMs, last, 1);
   if (nextDay <= session.endMs) return nextDay;
-  return session.startMs - 1;
+  return sameDay === session.startMs ? sameDay : -Infinity;
 }
 
 // Works out the fee for an order, or stops with SHOP_CLOSED or AREA_CLOSED.
@@ -36,7 +41,8 @@ export function deliveryFee(shop, { how, areaId }, ms) {
   } catch (error) {
     fail("AREA_CLOSED", `Deliveries to ${area.name} are not set up.`, { areaId, reason: "setup" });
   }
-  if (ms > lastMs) {
+  // A last time of 20:00 takes orders until 20:00:59.
+  if (ms >= lastMs + 60000) {
     fail("AREA_CLOSED", `The last delivery to ${area.name} was at ${area.lastTime}.`, { areaId, reason: "late" });
   }
   if (!Number.isInteger(area.feeCents) || area.feeCents < 0) {
