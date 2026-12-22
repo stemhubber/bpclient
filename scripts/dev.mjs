@@ -38,7 +38,13 @@ for (const [label, folder] of [["app", root], ["functions", join(root, "function
 const functionsDir = join(root, "functions");
 run("node build.mjs", functionsDir);
 const watcher = spawn(process.execPath, ["build.mjs", "--watch"], { cwd: functionsDir, stdio: "inherit" });
-process.on("exit", () => watcher.kill());
+let stopping = false;
+process.on("exit", () => { stopping = true; watcher.kill(); });
+watcher.on("exit", (code) => {
+  if (!stopping) console.warn(`
+WARNING: the functions rebuild stopped (code ${code}). Server changes will not show until you restart npm run dev.
+`);
+});
 
 // The app runs inside the emulator session and stops it on exit (Ctrl+C).
 run(

@@ -11,6 +11,7 @@ setGlobalOptions({ region: "africa-south1", maxInstances: 10 });
 
 export const api = onRequest(handle);
 
-// Plain exports, so tests can check the exact bundled code. Firebase only
-// deploys exports that are functions triggers, and ignores these.
+// Plain exports, so tests can check the exact bundled code. Firebase looks
+// inside exported objects for functions triggers; these hold none, so only
+// `api` is loaded (checked in the emulator). Never put a trigger in src/domain.
 export { domain, handle };
