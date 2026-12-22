@@ -13,7 +13,9 @@
 #    that still points at the old project.
 # 2. Runs every check (npm run check): tests, rules tests, build.
 # 3. Preview: puts the site on a Firebase preview address that expires in 7
-#    days, and stops. Try the release there first.
+#    days, and stops. Try the release there first. Only the site is new
+#    there: it talks to the functions and rules already live in the project,
+#    so a release that changes them together is not fully tried by a preview.
 # 4. Live, after you type the project ID: functions first, then rules, then
 #    the site, so a page that is already open keeps working.
 #
@@ -87,11 +89,12 @@ grep -rqF "projectId:\"$PROJECT\"" build/ || refuse "the build's Firebase settin
 if [[ "$LIVE" -eq 0 ]]; then
   echo "==> Preview only: site on a preview address for 7 days"
   npx --no-install firebase hosting:channel:deploy "release-$COMMIT" --project "$PROJECT" --expires 7d
-  echo "==> Preview done. Try it, then run again with --live."
+  echo "==> Preview done. Try it, then run again with --live. The preview uses the functions and rules already live."
   exit 0
 fi
 
-read -r -p "Type the project ID to release commit $COMMIT live to it: " ANSWER
+[[ -t 0 ]] || refuse "--live needs someone at the keyboard to type the project ID."
+read -r -p "Type the project ID to release commit $COMMIT live to it: " ANSWER || refuse "no project ID was typed."
 [[ "$ANSWER" == "$PROJECT" ]] || refuse "the project ID did not match."
 
 echo "==> 1 of 3: functions"
