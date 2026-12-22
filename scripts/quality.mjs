@@ -365,10 +365,11 @@ function runTests(folder) {
     },
   ];
   if (existsSync(join(root, "functions", "package.json"))) {
+    const build = existsSync(join(root, "functions", "build.mjs")) ? "node build.mjs && " : "";
     runs.push({
       name: "Functions tests",
       cwd: join(root, "functions"),
-      command: `node build.mjs && node --test --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="${join(folder, "functions.lcov")}"`,
+      command: `${build}node --test --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="${join(folder, "functions.lcov")}"`,
       env: {},
       lcov: join(folder, "functions.lcov"),
       bundle: "functions/lib/index.js",
