@@ -21,7 +21,7 @@ Local runs use the project ID `demo-bitepilot`, which can only reach the emulato
 | `npm run dev` | Emulators and app together |
 | `npm test` | App tests |
 | `npm run test:functions` | Builds the server functions, then tests the built copy |
-| `npm run reset` | Clears the running emulators and loads the sample data again |
+| `npm run reset` | Clears the database and staff accounts in the running emulators, then loads the sample data again. Uploaded files are kept |
 
 ### Sample data
 

@@ -46,9 +46,31 @@ test("orders and tracking records hold no customer details or tracking link", ()
 });
 
 test("only made-up contact details", () => {
-  const text = JSON.stringify({ users, docs });
-  for (const phone of text.match(/\+27\d+/g)) assert.match(phone, /^\+2700\d{7}$/, phone);
-  for (const email of text.match(/[\w.+-]+@[\w.-]+/g)) assert.match(email, /\.example$/, email);
+  const phones = docs.filter((d) => "phone" in d.data).map((d) => d.data.phone);
+  assert.ok(phones.length > 10, "phone numbers are checked");
+  for (const phone of phones) assert.match(phone, /^\+2700\d{7}$/, phone);
+  const emails = users.map((u) => u.email);
+  assert.ok(emails.length > 0, "emails are checked");
+  for (const email of emails) assert.match(email, /^[\w.+-]+@[\w.-]+\.example$/, email);
+  for (const match of JSON.stringify(docs).match(/[\w.+-]+@[\w.-]+/g) || []) assert.match(match, /\.example$/, match);
+});
+
+test("order numbers follow the time each order was placed", () => {
+  for (const shop of ["sample-grill", "sample-bakery"]) {
+    const mine = orders.filter((o) => o.shopId === shop).sort((a, b) => a.number - b.number);
+    mine.forEach((o, i) => {
+      assert.equal(o.number, i + 1);
+      if (i > 0) assert.ok(o.placedAt > mine[i - 1].placedAt, `${shop} #${o.number}`);
+    });
+  }
+});
+
+test("orders are kept five calendar years", () => {
+  const order = orders[0];
+  const expires = docs.find((d) => d.data === order).data.expiresAt.__time;
+  const placed = new Date(order.placedAt);
+  placed.setUTCFullYear(placed.getUTCFullYear() + 5);
+  assert.equal(expires, placed.getTime());
 });
 
 test("details kept 30 days expire within 29 days of the order", () => {

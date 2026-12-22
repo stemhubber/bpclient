@@ -13,7 +13,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const at = (text) => Date.parse(`${text}:00+02:00`);
 // Kept 29 days, so the 30-day promise holds (section 4).
 const thirtyDays = (ms) => ({ __time: ms + 29 * DAY_MS });
-const fiveYears = (ms) => ({ __time: ms + 5 * 365 * DAY_MS });
+// Five calendar years, leap days included. Johannesburg has no clock
+// changes, so adding years to the UTC date keeps the local time.
+const fiveYears = (ms) => {
+  const date = new Date(ms);
+  date.setUTCFullYear(date.getUTCFullYear() + 5);
+  return { __time: date.getTime() };
+};
 
 // Fixed stand-ins for the random values the server will make: a 128-bit
 // tracking ID and a 4-digit handover code.
@@ -234,9 +240,14 @@ function buildOrder(shopId, plan, index) {
   const uid = (role) => `${short}-${role}`;
   const minutes = (n) => placedAt + n * 60 * 1000;
 
-  if (plan.pay && plan.pay.minutes === 0) {
-    order = { ...order, payment: { status: "paid", method: plan.pay.method, by: uid("kitchen"), at: placedAt } };
-  }
+  // Stand-in for the payment request of task 2.2: record it, and count it as
+  // a change to the order.
+  const pay = (when) => ({
+    ...order,
+    version: order.version + 1,
+    payment: { status: "paid", method: plan.pay.method, by: uid("kitchen"), at: when },
+  });
+  if (plan.pay && plan.pay.minutes === 0) order = pay(placedAt);
   plan.steps.forEach(([to, n, role, extra = {}]) => {
     order = domain.move(order, { to, seen: order.status, by: uid(role), at: minutes(n), ...extra });
   });
@@ -246,9 +257,7 @@ function buildOrder(shopId, plan, index) {
   if (plan.cannotDeliver) {
     order = domain.cannotDeliver(order, { seen: order.status, by: uid("driver"), at: minutes(plan.cannotDeliver.minutes), reason: plan.cannotDeliver.reason });
   }
-  if (plan.pay && plan.pay.minutes > 0) {
-    order = { ...order, payment: { status: "paid", method: plan.pay.method, by: uid("kitchen"), at: minutes(plan.pay.minutes) } };
-  }
+  if (plan.pay && plan.pay.minutes > 0) order = pay(minutes(plan.pay.minutes));
 
   const trackId = fixedHex(`sample-track-${orderId}`, 32);
   const handoverCode = order.how === "delivery" ? fixedDigits(`sample-code-${orderId}`) : null;
@@ -302,7 +311,8 @@ function buildSampleData() {
       users.push({ uid: person.uid, email: person.email, displayName: person.displayName, emailVerified: true });
       docs.push({ path: `shops/${shopId}/members/${person.uid}`, data: { role: person.role, name: person.displayName, active: person.active } });
     });
-    const plans = orderPlans[shopId];
+    // Numbered in the order they were placed, as the day counter would.
+    const plans = [...orderPlans[shopId]].sort((a, b) => (a.placed < b.placed ? -1 : 1));
     plans.forEach((plan, index) => docs.push(...buildOrder(shopId, plan, index).docs));
     docs.push({ path: `shops/${shopId}/counters/2026-12-22`, data: { last: plans.length, expiresAt: { __time: at("2026-12-29T00:00") } } });
   });

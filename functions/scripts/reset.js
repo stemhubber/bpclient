@@ -17,22 +17,41 @@ if (!PROJECT_ID.startsWith("demo-")) refuse(`project "${PROJECT_ID}" is not a de
 for (const host of [FIRESTORE, AUTH]) {
   if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host)) refuse(`${host} is not an emulator on this computer.`);
 }
-// Set before firebase-admin loads, so it talks to the emulators and never
-// looks for Google credentials.
+// Set before firebase-admin loads, so it talks to the emulators.
 process.env.GCLOUD_PROJECT = PROJECT_ID;
 process.env.FIRESTORE_EMULATOR_HOST = FIRESTORE;
 process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH;
+// Hide every place Google's libraries look for real credentials, for this
+// process only: this computer has some from another tool. Firestore and
+// Auth talk to the emulators without any; anything else now finds none.
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+const nowhere = require("node:path").join(require("node:os").tmpdir(), "bitepilot-no-credentials");
+process.env.APPDATA = nowhere;
+process.env.HOME = nowhere;
+process.env.CLOUDSDK_CONFIG = nowhere;
+process.env.METADATA_SERVER_DETECTION = "none";
 
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { buildSampleData } = require("./sample-data.js");
 
+// Deletes only after checking the port really is a Firebase emulator.
+async function checkEmulator(host, looksRight) {
+  let text = "";
+  try {
+    const res = await fetch(`http://${host}/`, { signal: AbortSignal.timeout(60000) });
+    text = await res.text();
+  } catch (error) {
+    refuse(`the emulators are not running at http://${host}. Start them with npm run dev.`);
+  }
+  if (!looksRight(text)) refuse(`http://${host} is not a Firebase emulator.`);
+}
+
 async function call(method, url) {
   let res;
   try {
-    res = await fetch(url, { method, signal: AbortSignal.timeout(30000) });
+    res = await fetch(url, { method, signal: AbortSignal.timeout(60000) });
   } catch (error) {
     refuse(`the emulators are not running at ${url.split("/emulator")[0]}. Start them with npm run dev.`);
   }
@@ -73,6 +92,8 @@ async function readAll(ref, out) {
 }
 
 async function main() {
+  await checkEmulator(FIRESTORE, (text) => text.trim() === "Ok");
+  await checkEmulator(AUTH, (text) => text.includes("authEmulator"));
   await call("DELETE", `http://${FIRESTORE}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`);
   await call("DELETE", `http://${AUTH}/emulator/v1/projects/${PROJECT_ID}/accounts`);
 
