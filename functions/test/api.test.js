@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { handle } = require("../src/api");
+const { handle } = require("../lib/index.js");
 
 function fakeResponse() {
   return {
