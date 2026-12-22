@@ -46,7 +46,8 @@ WARNING: the functions rebuild stopped (code ${code}). Server changes will not s
 `);
 });
 
-// The app runs inside the emulator session and stops it on exit (Ctrl+C).
+// Sample data is loaded fresh, then the app runs inside the emulator session
+// and stops it on exit (Ctrl+C). `npm run reset` reloads it at any time.
 run(
-  `npx --no-install firebase emulators:exec --project ${PROJECT_ID} --only auth,firestore,functions,storage --ui "npm start"`
+  `npx --no-install firebase emulators:exec --project ${PROJECT_ID} --only auth,firestore,functions,storage --ui "node functions/scripts/reset.js && npm start"`
 );

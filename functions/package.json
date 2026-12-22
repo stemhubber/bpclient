@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs && node --test"
+    "test": "node build.mjs && node --test",
+    "reset": "node build.mjs && node scripts/reset.js"
   },
   "dependencies": {
     "firebase-admin": "^14.7.0",
