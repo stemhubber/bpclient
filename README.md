@@ -1,3 +1,29 @@
+# BitePilot
+
+Ordering app for small South African food shops. The plan is in [docs/03-architecture/pilot-architecture.md](docs/03-architecture/pilot-architecture.md), and where the build stands is in [docs/10-delivery/handover.md](docs/10-delivery/handover.md).
+
+## Run it on your computer
+
+Needs Node 22 and Java 21 (for the Firebase emulators). No Google sign-in.
+
+```bash
+npm run dev
+```
+
+This installs what is missing, starts the Firebase emulators and opens the app at http://localhost:3000. The emulator screen is at http://127.0.0.1:4000. Press Ctrl+C to stop both.
+
+Local runs use the project ID `demo-bitepilot`, which can only reach the emulators. `npm start` on its own also points at the emulators. Only a production build, or `REACT_APP_FIREBASE_TARGET=live`, uses the live project.
+
+**The old screens show nothing locally.** The emulators refuse every read and write from a browser until the reading rules arrive in task 2.4, and the old screens expect the old data. New screens are built against the emulators from step 3.
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Emulators and app together |
+| `npm test` | App tests |
+| `npm run test:functions` | Server function tests |
+
+---
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
