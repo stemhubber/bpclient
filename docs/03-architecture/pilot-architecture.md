@@ -297,7 +297,7 @@ tests/rules/
 
 **Environments.** Local emulators with two made-up shops, one test project, one live project. The test project never holds real customer details.
 
-**Releases.** Tests, rules tests and build must pass. Try each release on a Firebase preview address first. Deploy functions first, then rules, then the site, so an open older page keeps working. This replaces `npm run deploy`, which still publishes to GitHub Pages. Functions accept the previous version's requests for one release.
+**Releases.** Tests, rules tests and build must pass. Try each release on a Firebase preview address first. Deploy functions first, then rules, then the site, so an open older page keeps working. `npm run deploy` runs this release script (`scripts/deploy.sh`); it no longer publishes to GitHub Pages. Functions accept the previous version's requests for one release.
 
 **Backups.** Daily, kept 14 days. Restore one into the test project before the pilot, then delete that copy.
 
