@@ -24,24 +24,64 @@ const RECORDS = [
 ];
 
 // Only at the start of a command, so text that mentions the command is fine.
+// A launcher (env, command, exec, call, time) or variable settings may come
+// first; the two never match the same text, so the pattern stays fast.
 // eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: each pattern takes under 50 ms on 20,000-character hostile commands (timed when this gate was extended).
-const START = String.raw`(?:^|[;&|(\n]|\bthen\b|\bdo\b)\s*(?:&\s*)?(?:\w+=\S*\s+)*`;
+const START = String.raw`(?:^|[;&|(\n]|\bthen\b|\bdo\b)\s*(?:&\s*)?(?:(?:env|command|exec|call|time)\s+|\w+=\S*\s+)*`;
 // eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: as above.
-const GH = String.raw`(?:"(?:[^"\n]*[\\/])?gh(?:\.exe)?"|'(?:[^'\n]*[\\/])?gh(?:\.exe)?'|(?:[^\s"';&|]*[\\/])?gh(?:\.exe)?)\s+`;
+const GH = String.raw`(?<gh>"(?:[^"\n]*[\\/])?gh(?:\.exe)?"|'(?:[^'\n]*[\\/])?gh(?:\.exe)?'|(?:[^\s"';&|]*[\\/])?gh(?:\.exe)?)\s+`;
 // gh's own flags may come first, as `-R owner/repo` or `-R=owner/repo`. Each
 // part can match only one way (a value never starts with "-"), so a long run
 // of flags cannot make the match slow enough to time the hook out.
 // eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: unambiguous, and timed at under 50 ms on 20,000-character hostile commands.
-const CREATE_PR = new RegExp(START + GH + String.raw`(?:-{1,2}\w[\w-]*(?:=\S*|\s+[^\s-]\S*)?\s+)*pr\s+(?:create|new)\b`, "i");
-const CREATE_VIA_API = new RegExp(START + GH + String.raw`api\b[^\n;&|]*\/pulls(?=["'\s]|$)[^\n;&|]*`, "i");
+const CREATE_PR = new RegExp(START + GH + String.raw`(?:-{1,2}\w[\w-]*(?:=\S*|\s+[^\s-]\S*)?\s+)*pr\s+(?:create|new)\b`, "id");
+// eslint-disable-next-line sonarjs/super-linear-regex -- reviewed: the whole hook, Node start-up included, took about 100 ms on 20,000-character hostile commands.
+const CREATE_VIA_API = new RegExp(START + GH + String.raw`api\b[^\n;&|]*\/pulls(?=["'\s]|$)[^\n;&|]*`, "id");
 const API_WRITES = /(?:^|\s)(?:-f|-F|--field|--raw-field|--input)\b|(?:-X|--method)[\s=]*["']?POST/;
 const MOVES_HEAD = /\bgit\s+(?:-\S+\s+\S+\s+)*(?:commit|merge|rebase|cherry-pick|revert|reset|checkout|switch|pull|am)\b/i;
 
-function createsPr(tool, command) {
+// The words of one shell command, honouring quotes, up to the first unquoted
+// ; & | or line break. Quoted text such as a title stays one word, so flags
+// written inside it are never read as flags.
+function commandWords(text) {
+  const words = [];
+  let word = null;
+  let quote = "";
+  for (const ch of text) {
+    if (quote) {
+      if (ch === quote) quote = "";
+      else word += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      word ??= "";
+    } else if (/[;&|\n]/.test(ch)) {
+      break;
+    } else if (/\s/.test(ch)) {
+      if (word !== null) words.push(word);
+      word = null;
+    } else {
+      word = (word ?? "") + ch;
+    }
+  }
+  if (word !== null) words.push(word);
+  return words;
+}
+
+// The command that creates the pull request, as words from gh onwards, and
+// whether it goes through gh api. Null when the command creates none.
+function prCommand(command) {
+  for (const [pattern, api] of [[CREATE_PR, false], [CREATE_VIA_API, true]]) {
+    const match = pattern.exec(command);
+    if (match) return { api, words: commandWords(command.slice(match.indices.groups.gh[0])) };
+  }
+  return null;
+}
+
+function createsPr(tool, pr) {
   if (/create_pull_request/i.test(tool)) return true;
-  if (CREATE_PR.test(command)) return !/\s--help\b/.test(command);
-  const api = command.match(CREATE_VIA_API);
-  return Boolean(api && API_WRITES.test(api[0]));
+  if (!pr) return false;
+  if (pr.api) return API_WRITES.test(pr.words.join(" "));
+  return !pr.words.includes("--help");
 }
 
 function readRecord(cwd, name) {
@@ -64,21 +104,45 @@ function recordProblem(cwd, { name, skill }, commit, base) {
   return null;
 }
 
-// The branches the pull request would use, from gh's flags, the API's fields
-// or the GitHub tool's input.
-function branchesOf(command, toolInput) {
-  // In `gh api`, -H is a header and the branch is the head= field.
-  const headFlag = CREATE_VIA_API.test(command) ? /\bhead=["']?(?:[\w.-]+:)?([\w./-]+)/ : /(?:--head|-H)[\s=]+["']?(?:[\w.-]+:)?([\w./-]+)/;
-  const head = toolInput.head || command.match(headFlag)?.[1] || "HEAD";
-  const base = toolInput.base || command.match(/(?:--base|-B|\bbase=)[\s=]*["']?([\w./-]+)/)?.[1] || "";
-  return { head: String(head).replace(/^[\w.-]+:/, ""), base: String(base) };
+// A branch name without an owner: prefix or refs/heads/, so every way of
+// writing main is caught.
+const branchName = (name) => String(name).trim().replace(/^[\w.-]+:/, "").replace(/^refs\/heads\//, "");
+
+// Every value given for a flag: `--base x`, `--base=x`, `-B x` or `-Bx`.
+function flagValues(words, long, short) {
+  const values = [];
+  words.forEach((word, i) => {
+    if (word === long || word === short) values.push(words[i + 1] ?? "");
+    else if (word.startsWith(`${long}=`)) values.push(word.slice(long.length + 1));
+    else if (word.startsWith(short) && !word.startsWith("--")) values.push(word.slice(short.length).replace(/^=/, ""));
+  });
+  return values;
 }
 
-function reasonToBlock(cwd, command, toolInput) {
+// The API's fields: `-f base=x`, `--field=base=x` or `-fbase=x`.
+function fieldValues(words, name) {
+  const field = new RegExp(String.raw`^(?:-[fF]|--(?:raw-)?field=)?${name}=(.*)$`);
+  return words.map((word) => field.exec(word)?.[1]).filter((value) => value !== undefined);
+}
+
+// The branches the pull request would use, from gh's flags, the API's fields
+// or the GitHub tool's input. In `gh api`, -H is a header, not the head.
+function branchesOf(pr, toolInput) {
+  const words = pr?.words || [];
+  const read = (name, short) => [toolInput[name], ...(pr?.api ? fieldValues(words, name) : flagValues(words, `--${name}`, short))];
+  const distinct = (values) => [...new Set(values.filter((value) => value !== undefined && value !== null).map(branchName).filter(Boolean))];
+  return { heads: distinct(read("head", "-H")), bases: distinct(read("base", "-B")) };
+}
+
+function reasonToBlock(cwd, command, pr, toolInput) {
   if (MOVES_HEAD.test(command)) {
     return "This command changes the commit and creates the pull request together. Commit first, review that commit, then create the pull request on its own.";
   }
-  const { head, base } = branchesOf(command, toolInput);
+  const { heads, bases } = branchesOf(pr, toolInput);
+  if (bases.length > 1) return `The command names more than one base branch (${bases.join(", ")}). Give one.`;
+  if (heads.length > 1) return `The command names more than one head branch (${heads.join(", ")}). Give one.`;
+  const [base = ""] = bases;
+  const [head = "HEAD"] = heads;
   if (!base) return "Give the base branch (--base): without it, GitHub uses the default branch, main.";
   if (base === "main") return "Pull requests go into pilot, never main (handover, rule 2).";
   let commit;
@@ -95,8 +159,9 @@ function hook() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const toolInput = input.tool_input || {};
   const command = String(toolInput.command || "");
-  if (!createsPr(String(input.tool_name || ""), command)) return;
-  const reason = reasonToBlock(input.cwd || process.cwd(), command, toolInput);
+  const pr = prCommand(command);
+  if (!createsPr(String(input.tool_name || ""), pr)) return;
+  const reason = reasonToBlock(input.cwd || process.cwd(), command, pr, toolInput);
   if (!reason) return;
   console.log(
     JSON.stringify({
@@ -123,6 +188,7 @@ function recordable(cwd, args) {
   const base = value("--base");
   const summary = value("--summary");
   if (!base || summary.length < 20) fail("Give --base <branch> and a --summary of the checks and findings.");
+  if (branchName(base) === "main") fail("Pull requests go into pilot, never main (handover, rule 2).");
   if (git(cwd, "status", "--porcelain", "--untracked-files=no")) fail("Tracked files have uncommitted changes. Commit them and review that commit.");
   let mergeBase;
   try {
