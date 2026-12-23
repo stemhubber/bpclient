@@ -101,6 +101,36 @@ test("refuses a pull request with no base, or into main", () => {
   assert.match(decide("Bash", { command: "gh api repos/o/r/pulls -f base=main -f head=x" }), /never main/);
 });
 
+test("reads the branches only from the command's own flags, not from quoted text", () => {
+  assert.match(decide("Bash", { command: 'gh pr create --title "Retarget -B base-branch" --base main' }), /never main/);
+  assert.equal(decide("Bash", { command: 'gh pr create --title "Plan-B rollout" --base base-branch' }), "allow");
+  assert.equal(decide("Bash", { command: 'gh pr create --title "Plan -H draft" --base base-branch' }), "allow");
+  assert.equal(decide("Bash", { command: "gh pr create --base=base-branch --head=feature" }), "allow");
+  assert.equal(decide("Bash", { command: "gh pr create -Bbase-branch -t x" }), "allow");
+  assert.match(decide("Bash", { command: "gh pr create --base base-branch --base main" }), /more than one base/);
+});
+
+test("refuses other spellings of main, and will not record against main", () => {
+  for (const base of ["refs/heads/main", "o:main"]) {
+    assert.match(decide("Bash", { command: `gh pr create --base ${base}` }), /never main/, base);
+    assert.match(decide("mcp__github__create_pull_request", { base, head: "feature" }), /never main/, base);
+  }
+  git("branch", "main", "base-branch");
+  try {
+    const run = record("record-code-review", "--base", "refs/heads/main", "--summary", "Checks run, findings fixed, none left.");
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /never main/);
+  } finally {
+    git("branch", "-D", "main");
+  }
+});
+
+test("launchers and stray --help text do not get past the gate", () => {
+  for (const command of ["env gh pr create --base main", "command gh pr create --base main", "gh pr create --base main --body \"see --help\"", "gh pr create --base main; echo --help"]) {
+    assert.match(decide("Bash", { command }), /never main/, command);
+  }
+});
+
 test("refuses committing and creating the pull request in one command", () => {
   assert.match(decide("Bash", { command: `git commit -qam x && ${PR}` }), /Commit first/);
 });

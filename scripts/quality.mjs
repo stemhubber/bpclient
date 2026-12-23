@@ -213,7 +213,9 @@ function parseArgs(argv) {
 
 // Every line added or changed since the branch left <base>, by file.
 function changedLines(mergeBase) {
-  const diff = git("diff", "-U0", "--find-renames", "--no-color", "--no-ext-diff", mergeBase, "HEAD");
+  // Against the working tree, the same text that is linted and covered. With
+  // no uncommitted changes, that is HEAD.
+  const diff = git("diff", "-U0", "--find-renames", "--no-color", "--no-ext-diff", mergeBase);
   const files = new Map();
   let oldPath = null;
   let current = null;
@@ -339,13 +341,19 @@ async function findIssues(files, texts, mergeBase) {
       ...result.messages.map((message) => [message, null]),
       ...(result.suppressedMessages || []).map((message) => [message, message.suppressions?.[0]]),
     ];
+    // An issue is new only as many times as the whole file has more of it than
+    // the base had: a moved line brings nothing new, a copied one does.
+    const added = new Map();
+    for (const [message] of found) {
+      const key = issueKey(message, lines);
+      added.set(key, (added.get(key) || 0) + 1);
+    }
+    for (const [key, count] of before) added.set(key, (added.get(key) || 0) - count);
     for (const [message, suppression] of found) {
       if (!file.lines.has(message.line || 1)) continue;
       const key = issueKey(message, lines);
-      if (before.get(key) > 0) {
-        before.set(key, before.get(key) - 1);
-        continue;
-      }
+      if ((added.get(key) || 0) <= 0) continue;
+      added.set(key, added.get(key) - 1);
       issues.push(toIssue(file, message, meta[message.ruleId], suppression));
     }
   }
@@ -551,15 +559,18 @@ function duplicatedLines(projectFiles, readLines) {
   }
   const marked = new Map();
   for (const found of places.values()) {
-    if (found.length < 2) continue;
-    for (const [path, i] of found) markBlock(marked, path, normalised.get(path).slice(i, i + minLines), found);
+    for (const [path, i] of found) {
+      // A copy elsewhere, or in the same file without overlapping this block.
+      // (Ten identical lines in a row are not a copy of themselves.)
+      const others = found.filter(([other, j]) => other !== path || Math.abs(i - j) >= minLines).map(([other]) => other);
+      if (others.length) markBlock(marked, path, normalised.get(path).slice(i, i + minLines), others);
+    }
   }
   return marked;
 }
 
-function markBlock(marked, path, lines, found) {
+function markBlock(marked, path, lines, others) {
   if (!marked.has(path)) marked.set(path, new Map());
-  const others = found.filter(([other]) => other !== path).map(([other]) => other);
   for (const { n } of lines) marked.get(path).set(n, new Set([...(marked.get(path).get(n) || []), ...others]));
 }
 
