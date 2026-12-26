@@ -51,7 +51,6 @@ export async function addReview(review, file) {
     let mediaUrl = review.media || '';
 
     if (file) {
-      const path = `media/reviews/${Date.now()}_${file.name}`;
       mediaUrl = await uploadFile(file, 'media/reviews');
     }
 

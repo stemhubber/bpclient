@@ -41,6 +41,7 @@ const MenuManager = ({ products, storeInfo }) => {
         item.name.toLowerCase().includes(lowerQuery)
       )
     );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reviewed: filters when the search text changes. The load, delete, saveAll and saveMenu (called by the editor) each set filteredItems themselves; listing menuItems would change what the list shows after an edit.
   }, [searchQuery]);
 
   const handleDelete = async (id) => {

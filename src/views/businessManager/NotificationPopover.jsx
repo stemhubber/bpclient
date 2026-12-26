@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AlertController from '../../services/AlertController';
 import { ReplyForm } from './AlertSender';
 import "./styles/NotificationPopover.css";
-import UserController from '../../services/UserController';
 import RepliesWithUsernames from './RepliesWithUserNames';
 
 const NotificationPopover = ({ storeId, store }) => {

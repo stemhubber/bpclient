@@ -23,6 +23,7 @@ const RepliesWithUsernames = ({ replies }) => {
     };
 
     fetchUsernames();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reviewed: fetches names when the replies change. It only reads usernames to skip names already known; listing it would run again after every setUsernames, which always makes a new object, so it would loop.
   }, [replies]);
 
   return (
