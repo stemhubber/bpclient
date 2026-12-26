@@ -19,7 +19,7 @@ const checks = [
   // The PR gate's own tests, in throwaway repositories.
   ["Tool tests", "node --test tests/tools/*.test.mjs", {}],
   // Into a temporary folder, so build/ is never overwritten.
-  ["Build", "npx --no-install react-scripts build", { CI: "false", BUILD_PATH: buildDir }],
+  ["Build", "npx --no-install react-scripts build", { CI: "true", BUILD_PATH: buildDir }],
   [
     "Rules tests (emulators)",
     'npx --no-install firebase emulators:exec --project demo-bitepilot --only auth,firestore,storage "npm --prefix functions run --silent reset && node --test tests/rules/*.test.mjs"',

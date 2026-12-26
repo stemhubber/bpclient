@@ -29,6 +29,7 @@ export default function ReviewSlider({ storeId }) {
 
   useEffect(() => {
     fetchReviews();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reviewed: loads the reviews when the store changes. fetchReviews is a new function on every render and sets state, so listing it would fetch in a loop.
   }, [storeId]);
 
   const fetchReviews = async () => {

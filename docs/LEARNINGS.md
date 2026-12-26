@@ -17,7 +17,7 @@ Add an entry only when the next person would otherwise lose time on it. Remove a
 
 ## Build and tests
 
-- **`CI=true` makes `react-scripts build` treat warnings as errors.** The old screens have about a dozen warnings, so a strict build fails on `main` and on `pilot-baseline` alike (checked 22 December 2026). `npm run check` builds with `CI=false`. Whether Vercel sets `CI` is unknown.
+- **`CI=true` makes `react-scripts build` treat warnings as errors, and Vercel sets `CI=true`.** A PR preview's build log (26 December 2026) showed Vercel stopping on the old screens' warnings, which is why every Vercel build failed. `npm run check` and `scripts/deploy.sh` now build with `CI=true` too, so a warning fails before it reaches Vercel. Before the fix, a strict build failed on `main` and on `pilot-baseline` alike (checked 22 December 2026). `npm run check` builds with `CI=false`. Whether Vercel sets `CI` is unknown.
 - **Node's own source-map support for coverage puts lines about two places off for esbuild bundles.** [scripts/quality.mjs](../scripts/quality.mjs) measures the bundle and maps it back with the bundle's source map instead.
 - **Jest lists statements only; Node's coverage lists every line of a function, closing brackets too.** When merging coverage, the first report to cover a file decides which of its lines count. Otherwise Node's zeros override Jest's results.
 - **ESLint 8 skips folders that start with a dot** (such as `.claude`), even with ignoring turned off. Use `ignorePatterns: ["!.claude/"]`.

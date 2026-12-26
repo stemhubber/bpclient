@@ -6,7 +6,6 @@ import ReceiptView from './ReceiptView';
 import ProductListView from './ProductListView';
 import CartView from './CartView';
 import './styles/StoreOrderingUI.css';
-import AuthPage from '../auth/AuthPages';
 import NotificationPopover from './businessManager/NotificationPopover';
 import StatsController from '../services/StatsController';
 
@@ -42,6 +41,7 @@ const StoreOrderingUI = ({
             onChangeStoreDetails(store);
             StatsController.updateVisit(store?.id, user?.id);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reviewed: runs when the store changes. onChangeStoreDetails is a new function on every render of the parent, and calling it re-renders the parent, so listing it would loop and record a visit each time; listing user?.id would record a second visit at sign-in.
     },[id, stores]);
   return (
     <div className="store-ordering-ui">

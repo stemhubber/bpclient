@@ -17,6 +17,14 @@ Template:
 - Next steps:
 ```
 
+## 26 Dec 2026 - BP-DEBT-BUILD - Vercel's builds
+
+- **Branch:** `pilot-build-fix`, from `pilot-docs`. Issue #13.
+- **Found:** a PR preview's Vercel log shows `CI=true` turning ESLint warnings in 11 old-screen files into errors. This is why every Vercel build failed, `main` included.
+- **Done:** removed unused values and imports; marked six `useEffect` dependency warnings as reviewed, each with why listing the dependency would loop or change the screen; `npm run check` and `scripts/deploy.sh` build with `CI=true`. `CI=true react-scripts build` compiles.
+- **Not tested:** the screens were not opened in a browser (no behaviour was meant to change); the Vercel preview will show whether Vercel now builds.
+- **Next steps:** the owner decides how the fix reaches `main` (`main` has 12 warning files, one more than the pilot stack).
+
 ## 26 Dec 2026 - BP-QG, BP-DOCS - Pushed, PR #7, review comments, issues
 
 - **Done, with the owner's approval (23 Dec):** pushed the review fixes to PRs #1 to #6 and posted each review as a comment; ran the full pre-PR review on `pilot-1-6-quality` and opened PR #7; created issues #8 to #12 (step 2) and #13, #14 (debt).

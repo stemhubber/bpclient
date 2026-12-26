@@ -27,6 +27,7 @@ History before the pilot is in `git log main`, from the first commit on 12 May 2
 
 ### Fixes
 
+- Vercel's builds no longer stop on ESLint warnings in the old screens; `npm run check` builds with `CI=true`, as Vercel does (issue #13, `pilot-build-fix`).
 - Baseline (PR #1): one Firestore document per order, written as a whole; totals in cents; the order listener scoped to one store; receipts timed from the order; checkout always uses the store in the address.
 - Task 1.3 review fixes:
   - a change sent with a text line number was never counted;

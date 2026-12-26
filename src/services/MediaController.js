@@ -21,7 +21,6 @@ const storage = getStorage(app);
 export const uploadFile = (file, folderPath, onProgress) => {
   return new Promise((resolve, reject) => {
     const timestamp = Date.now();
-    const extension = file.name.split(".").pop();
     const fileName = `${timestamp}_${file.name.replace(/\s+/g, "_")}`;
     const storagePath = `${folderPath}/${fileName}`;
 

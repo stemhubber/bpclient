@@ -15,7 +15,6 @@ const MenuItemModal = ({ isOpen, onClose, onSave, existingItem }) => {
   });
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState('');
-  const user = (sessionStorage.getItem('bitepilot_user'))? JSON.parse(sessionStorage.getItem('bitepilot_user')): {uid:'shared'};
 
   useEffect(() => {
     if (existingItem) {

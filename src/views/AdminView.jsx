@@ -23,6 +23,7 @@ const AdminView = ({ orders, onStatusChange, stores, onChangeStoreDetails }) => 
             setStoreDetails(store);
             onChangeStoreDetails(store);
         }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reviewed: runs when the store changes. onChangeStoreDetails is a new function on every render of the parent, and calling it re-renders the parent, so listing it would loop.
   },[id, stores]);
 
   const filtered = orders?.sort((a, b) => {

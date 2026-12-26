@@ -77,7 +77,7 @@ echo "==> Running every check"
 npm run check
 
 echo "==> Building the site"
-CI=false npm run build
+CI=true npm run build
 
 # The built site must point at the project being deployed, never the old
 # one. Every file in the build is searched, not only the main one.

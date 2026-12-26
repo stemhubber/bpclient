@@ -13,7 +13,7 @@ What exists, how to run it, and what is still missing. The counts are from runs 
 | `npm run quality -- --base <branch>` | The SonarQube-style gate on the branch's new code, with the tests and coverage | 1 min |
 | `npm run reset` | Reloads the sample data into running emulators, and prints a fingerprint (`0b81159a6a0a47d4` today) | 10 s |
 
-`npm run check` builds into a temporary folder with `CI=false`, so `build/` is never overwritten. A build with `CI=true` fails because of old warnings ([KNOWN-ISSUES.md](KNOWN-ISSUES.md)).
+`npm run check` builds into a temporary folder, so `build/` is never overwritten. It builds with `CI=true`, as Vercel does, so any ESLint warning fails the check ([LEARNINGS.md](LEARNINGS.md)).
 
 ## What exists
 
