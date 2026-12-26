@@ -19,10 +19,10 @@ Confirmed problems and limits in the code **as it is now**, plus open unknowns, 
 | KI-02 | Order numbers are "orders seen so far + 1", counted in the browser (already so on `main`) | [src/services/OrderService.js](../src/services/OrderService.js) | Two customers ordering together can get the same number | Server numbering: task 2.1 |
 | KI-03 | Checkout waits for ever with no connection: Firestore's `setDoc` waits for the server, and there is no time limit or offline message | `OrderService.createOrder`, [src/views/CheckoutPage.jsx](../src/views/CheckoutPage.jsx) | The customer sees "Processing order..." and cannot retry | Task 3.3 (lost connection) |
 | KI-04 | Orders store the customer's name and user ID, which is their phone number | [src/domain/orders.js](../src/domain/orders.js) `buildOrder` | Anyone who can read orders sees the details | Pilot keeps details in `contacts` (section 4) |
-| KI-05 | Old screens have about a dozen ESLint warnings, so `react-scripts build` fails when `CI=true` (also on `main`) | 11 files, listed by the build | A host that sets `CI` cannot build. Whether Vercel does is unknown | `npm run check` builds with `CI=false` |
+| KI-05 | Old screens have about a dozen ESLint warnings, so `react-scripts build` fails when `CI=true` (also on `main`) | 11 files, listed by the build | A host that sets `CI` cannot build. Vercel's builds fail: the latest build of `main` (25 October 2026) and every PR preview (seen on GitHub, 26 December 2026). Whether this is the cause is unknown until someone reads the Vercel log | `npm run check` builds with `CI=false`. Issue #13 |
 | KI-06 | Checkout shows totals as plain numbers (`R47.5`), while the receipt shows `R47.50` | `calculateTotal` in [src/main/Homepage.jsx](../src/main/Homepage.jsx) | Looks wrong; the amount is right | New screens: step 3 |
 | KI-07 | `openImageGallery` never resolves or cleans up, and nothing calls it (the owner's unfinished photo picker) | [src/utils/imageGallery.js](../src/utils/imageGallery.js) | None until something calls it | Owner's work; do not finish it without asking |
-| KI-08 | `twilio`, `@vonage/server-sdk` and `react-chartjs-2` are app dependencies that nothing in `src` imports | [package.json](../package.json) | Bigger installs; the server SDKs do not belong in a browser app | Remove after checking `backend/` no longer needs them (owner) |
+| KI-08 | `twilio`, `@vonage/server-sdk` and `react-chartjs-2` are app dependencies that nothing in `src` imports | [package.json](../package.json) | Bigger installs; the server SDKs do not belong in a browser app | Remove after checking `backend/` no longer needs them (owner). Issue #14 |
 | KI-09 | QR images come from `api.qrserver.com`, an outside service | [src/views/businessManager/PrintModal.jsx](../src/views/businessManager/PrintModal.jsx) | Depends on a third party; it sees every shop link | Task 5.4 |
 | KI-10 | Stores are hard-coded, with real businesses' details | [src/services/StoreController.js](../src/services/StoreController.js) | Store changes need a code change and a deploy | Pilot shops in Firestore |
 
@@ -45,6 +45,6 @@ Fixed since the October audit, in the baseline (PR #1): the order listener is sc
 |---|---|---|
 | BP-INT-01 | What runs on `mapss-s29y.onrender.com`, who owns it, and what it costs | Owner |
 | BP-DATA-01 | Which shops take real orders today, and what data exists | Owner (handover, section 6) |
-| KI-17 | Vercel's build settings for `main` (no `vercel.json` in the repo), and whether builds pass | Owner, from the Vercel dashboard |
+| KI-17 | Vercel's build settings for `main` (no `vercel.json` in the repo), and why its builds fail (KI-05) | Owner, from the Vercel dashboard |
 | KI-18 | Whether scheduled functions work in `africa-south1` | Step 6, by a real deploy |
 | KI-19 | Whether `scripts/deploy.sh` works past its early refusals: it has never run | Step 6 |

@@ -17,6 +17,13 @@ Template:
 - Next steps:
 ```
 
+## 26 Dec 2026 - BP-QG, BP-DOCS - Pushed, PR #7, review comments, issues
+
+- **Done, with the owner's approval (23 Dec):** pushed the review fixes to PRs #1 to #6 and posted each review as a comment; ran the full pre-PR review on `pilot-1-6-quality` and opened PR #7; created issues #8 to #12 (step 2) and #13, #14 (debt).
+- **PR #7's own review** found 6 problems in the PR gate and the quality gate. All are fixed in `92b284f`, with tests for the gate: flags read from quoted text, other spellings of `main`, `--help` and launchers skipping the gate, copied flagged lines not counted, line numbers off on uncommitted work, and self-overlapping duplication. Left open (note): the quality gate's own test run leaves out `tests/tools`; `npm run check` runs them.
+- **Discoveries:** PR #1 still fails the gate (3 hotspots in the first PR gate, which #7 reviews; 42.2% coverage on the old screens). Vercel's builds fail on `main` (25 Oct) and on every PR preview; the cause needs the Vercel log (KI-05).
+- **Next steps:** the owner merges #1 to #7 and the docs PR in order, and reads the Vercel log. Step 2 starts with issue #8.
+
 ## 22 Dec 2026 - BP-DOCS - Project documentation for continuity
 
 - **Branch:** `pilot-docs`, from `pilot-1-6-quality`.

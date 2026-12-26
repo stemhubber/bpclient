@@ -87,7 +87,7 @@ Never edit documentation just to make a task look finished. Mark anything you co
 
 Several agents may work at once, in other conversations, branches or worktrees. A branch only shows what has been committed to it. Never assume you can see another session's work.
 
-- **Where work is registered:** GitHub pull requests now, and GitHub Issues (recommended, none created yet; creating them goes public, so ask the owner first). [docs/coordination/ACTIVE-WORK.md](docs/coordination/ACTIVE-WORK.md) is a snapshot that travels with branches, not live shared state.
+- **Where work is registered:** GitHub pull requests, and GitHub Issues for work that has no pull request yet, titled with its WORK-ID. Both are public: write nothing private there. [docs/coordination/ACTIVE-WORK.md](docs/coordination/ACTIVE-WORK.md) is a snapshot that travels with branches, not live shared state.
 - **WORK-ID:** `BP-<area>-<short-name>`, for example `BP-PILOT-2.1` for a handover task, or `BP-DOCS` for documentation.
 - **Before you change shared code** (`src/domain`, `functions/src`, rules, `firebase.json`, the docs in `docs/coordination/`), check the active work and [docs/coordination/CONFLICTS.md](docs/coordination/CONFLICTS.md).
 - **Never overwrite or revert another agent's commits or files.** Never stop processes you did not start. Other projects on this computer have run Firebase emulators on the same ports.

@@ -2,11 +2,12 @@
 
 **Confirmed** items come from the agreed plan: [the handover, section 5](10-delivery/handover.md) and [pilot architecture, section 13](03-architecture/pilot-architecture.md). **Suggested** items are recommendations from code reviews and audits, not agreed with the owner. Only the owner changes priorities. The handover's step tables hold the "Done when" line for every task.
 
-## Where things stand (22 December 2026)
+## Where things stand (26 December 2026)
 
-- **Step 1 (foundations):** done, as pull requests #1 to #6 into `pilot`, waiting for the owner to merge in order.
-- **Code review and quality gate:** done on `pilot-1-6-quality`, stacked on #6. Not pushed yet.
-- **Project documentation:** on `pilot-docs`, stacked on `pilot-1-6-quality`. Not pushed yet.
+- **Step 1 (foundations):** done, as pull requests #1 to #6 into `pilot`, reviewed with both skills, waiting for the owner to merge in order. #1 still fails the quality gate's coverage condition (the old screens have no tests): the owner accepts that or asks for screen tests.
+- **Code review and quality gate:** PR #7, stacked on #6. GitHub's `check` and `quality` jobs pass on it.
+- **Project documentation:** pull request from `pilot-docs`, stacked on #7.
+- **Step 2:** registered as issues #8 to #12, not started.
 
 ## Confirmed plan
 
@@ -25,8 +26,8 @@ The owner's open questions, with what to assume until they answer, are in [hando
 ## Owner actions waiting
 
 1. **Check who can read `order-sys-ba469`** ([KNOWN-ISSUES.md](KNOWN-ISSUES.md), KI-01). Urgent, and separate from the build.
-2. Merge PRs #1 to #6 in order. Then decide on pushing `pilot-1-6-quality` and `pilot-docs`.
-3. Decide whether to use GitHub Issues to register work ([coordination/ACTIVE-WORK.md](coordination/ACTIVE-WORK.md)).
+2. **Vercel's builds fail**, including the latest build of `main` (25 October 2026) and every PR preview ([KNOWN-ISSUES.md](KNOWN-ISSUES.md), KI-05). Read the build log in the Vercel dashboard.
+3. Merge PRs #1 to #7 in order, then the documentation pull request. For #1, accept the coverage shortfall or ask for screen tests.
 
 ## Technical debt
 

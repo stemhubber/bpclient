@@ -12,8 +12,8 @@ All pilot work is one stack. Each branch targets the one below it, and the owner
 4. `pilot-1-3-domain` (PR #4)
 5. `pilot-1-4-sample-data` (PR #5)
 6. `pilot-1-5-checks` (PR #6)
-7. `pilot-1-6-quality` (no PR yet)
-8. `pilot-docs` (no PR yet)
+7. `pilot-1-6-quality` (PR #7)
+8. `pilot-docs` (pull request into `pilot-1-6-quality`)
 
 When a branch is merged and deleted, GitHub moves the next pull request onto `pilot`. Fixes to a lower branch are merged upward (not rebased), so nobody force-pushes. `main` is never a target: Vercel publishes it.
 

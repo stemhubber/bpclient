@@ -24,7 +24,7 @@ What exists, how to run it, and what is still missing. The counts are from runs 
 | Shared price cases | `src/domain/prices.test.js` and `functions/test/prices.test.js` | (in the counts) | The same cases ([price-cases.json](../src/domain/price-cases.json)) in the app and against the server bundle |
 | Server | `functions/test/*.test.js` | 27 | `/health`, the 404 form, the bundled rules, the sample data (every step present, no personal details on orders, removal dates) |
 | Rules | `tests/rules/refuse-all.test.mjs` | 17 | 8 kinds of person against 20 paths covering every planned collection, plus Storage: everything refused |
-| PR gate | `tests/tools/pr-gate.test.mjs` | 10 | All three passes needed, matched to commit and base; no pull request without a base or into `main`; `gh api` and flag forms |
+| PR gate | `tests/tools/pr-gate.test.mjs` | 13 | All three passes needed, matched to commit and base; no pull request without a base or into `main` (any spelling); `gh api` and flag forms; flags inside quoted text ignored; launchers such as `env` caught |
 
 App tests: 198 in total. All suites passed on 22 December 2026. The rules tests ran on other ports, because another project held the default ones ([LEARNINGS.md](LEARNINGS.md)).
 
