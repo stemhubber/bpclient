@@ -26,7 +26,7 @@ The owner's open questions, with what to assume until they answer, are in [hando
 ## Owner actions waiting
 
 1. **Check who can read `order-sys-ba469`** ([KNOWN-ISSUES.md](KNOWN-ISSUES.md), KI-01). Urgent, and separate from the build.
-2. **Vercel's builds fail**, including the latest build of `main` (25 October 2026) and every PR preview ([KNOWN-ISSUES.md](KNOWN-ISSUES.md), KI-05). Read the build log in the Vercel dashboard.
+2. **Vercel's builds fail** on `main` (since at least 25 October 2026) and on every PR preview, because of ESLint warnings ([KNOWN-ISSUES.md](KNOWN-ISSUES.md), KI-05). Fixed for the pilot stack on `pilot-build-fix`; `main` stays broken until the owner brings a fix to it.
 3. Merge PRs #1 to #7 in order, then the documentation pull request. For #1, accept the coverage shortfall or ask for screen tests.
 
 ## Technical debt
