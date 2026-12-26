@@ -1,5 +1,7 @@
 # Implementation roadmap and backlog
 
+> The agreed plan is now [the handover](handover.md); the current state and debt are in [ROADMAP.md](../ROADMAP.md). This October roadmap is background.
+
 > **Superseded, 22 December 2026.** The build order is in section 13 of [pilot-architecture.md](../03-architecture/pilot-architecture.md), and the tasks are in [handover.md](handover.md).
 
 Effort: XS <2 days, S 2–5 days, M 1–2 weeks, L 2–4 weeks. Relative planning only; revise after spikes. Critical dependency: no production data or account changes until owner confirms scope.

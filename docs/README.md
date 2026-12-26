@@ -8,10 +8,12 @@ This documentation is based on source inspection of `food-ordering-app`, desk re
 
 Updated 22 December 2026. Where an older document differs, these win.
 
-1. [Handover](10-delivery/handover.md): what to build next, step by step.
-2. [Pilot architecture](03-architecture/pilot-architecture.md): data, permissions, order flow and build order.
-3. [Screens](05-design/screens.md): every design, with the step that builds it. The [canvas](https://claude.ai/artifact/1gkiQ2VbrwGHz1iGz9dFTK) is private to the owner.
-4. [Pre-PR review](../.claude/skills/pre-pr-review/SKILL.md): run before every pull request.
+1. [AGENTS.md](../AGENTS.md): rules and workflow for anyone changing the code, people or AI agents.
+2. [ARCHITECTURE.md](ARCHITECTURE.md): how the code works today. Also [CONVENTIONS](CONVENTIONS.md), [TESTING](TESTING.md), [DECISIONS](DECISIONS.md), [LEARNINGS](LEARNINGS.md), [KNOWN-ISSUES](KNOWN-ISSUES.md), [ROADMAP](ROADMAP.md) and [coordination/](coordination/ACTIVE-WORK.md).
+3. [Handover](10-delivery/handover.md): what to build next, step by step.
+4. [Pilot architecture](03-architecture/pilot-architecture.md): data, permissions, order flow and build order.
+5. [Screens](05-design/screens.md): every design, with the step that builds it. The [canvas](https://claude.ai/artifact/1gkiQ2VbrwGHz1iGz9dFTK) is private to the owner.
+6. [Pre-PR review](../.claude/skills/pre-pr-review/SKILL.md): run before every pull request.
 
 ## Background and earlier proposals
 

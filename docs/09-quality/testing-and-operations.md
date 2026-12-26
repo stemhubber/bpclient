@@ -1,5 +1,7 @@
 # Quality and operations plan
 
+> **Current tests and commands:** [TESTING.md](../TESTING.md) (22 December 2026). This October plan remains the target; its "baseline test evidence" is out of date.
+
 ## Test layers and release gates
 
 - **Domain unit tests:** totals/currency rounding, quantity/options, store scope, receipt snapshot, status transitions, insight period/filters.

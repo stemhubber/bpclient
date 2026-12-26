@@ -1,6 +1,23 @@
 # BitePilot
 
-Ordering app for small South African food shops. The plan is in [docs/03-architecture/pilot-architecture.md](docs/03-architecture/pilot-architecture.md), and where the build stands is in [docs/10-delivery/handover.md](docs/10-delivery/handover.md).
+Online ordering for small South African food shops. Customers order from a shop's menu on their phone, to collect or have delivered. The kitchen moves each order through its steps, and the owner manages the menu and sees the day's orders.
+
+The repo holds two things at once (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
+
+- **The old app:** live, published by Vercel from `main`. React screens that read and write the Firebase project `order-sys-ba469` from the browser.
+- **The pilot:** a rebuild where only the server writes, on the `pilot` branch stack. It runs against local emulators only. The plan is in [docs/03-architecture/pilot-architecture.md](docs/03-architecture/pilot-architecture.md), and progress in [docs/10-delivery/handover.md](docs/10-delivery/handover.md).
+
+**Changing the code?** Read [AGENTS.md](AGENTS.md) first. It has the rules (never touch the live project, never push `main`) and the workflow, and applies to people and AI agents alike.
+
+## Technology
+
+| Part | What |
+|---|---|
+| App | React 19, Create React App (`react-scripts` 5), `react-router-dom` 7, Firebase web SDK 11 |
+| Shared order rules | Plain JavaScript in `src/domain/`, used by the app and the server |
+| Server | Firebase functions in `functions/`: Node 22, region `africa-south1`, bundled with esbuild |
+| Data | Firestore and Storage: the live project for the old app, emulators (`demo-bitepilot`) for the pilot |
+| Checks | Jest, `node:test`, Firebase emulators, a SonarQube-style quality gate (`eslint-plugin-sonarjs`), GitHub Actions |
 
 ## Run it on your computer
 
@@ -38,75 +55,23 @@ All names, phone numbers (`+2700...`), emails (`.example`) and addresses are inv
 
 The server functions are written in `functions/src` and bundled with esbuild into `functions/lib/index.js`, together with the shared order rules from `src/domain`. The app and the server therefore run the same rules. `npm run dev` rebuilds the bundle on every change, and the price cases in `src/domain/price-cases.json` are tested on both sides.
 
----
+## Deployment
 
-# Getting Started with Create React App
+- **Old app:** Vercel publishes every commit on `main` to the live site. **Never push or merge to `main`.**
+- **Demo pages:** GitHub Pages publishes `docs/demo/` from `main` ([workflow](.github/workflows/deploy-bitepilot-demo.yml)).
+- **Pilot:** `npm run deploy` ([scripts/deploy.sh](scripts/deploy.sh)) is ready for the new Firebase project in step 6, and has never been run.
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## Documentation
 
-## Available Scripts
+| Read | For |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules and workflow for changing the code |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works today |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md), [docs/TESTING.md](docs/TESTING.md) | How to write and check code |
+| [docs/DECISIONS.md](docs/DECISIONS.md), [docs/LEARNINGS.md](docs/LEARNINGS.md) | Why things are the way they are, and traps already found |
+| [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md), [docs/ROADMAP.md](docs/ROADMAP.md) | What is wrong, and what comes next |
+| [docs/coordination/](docs/coordination/ACTIVE-WORK.md) | Who is working on what, handovers, integration |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
+| [docs/README.md](docs/README.md) | The full planning library (product, research, design, security, legal) |
 
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The app was started with Create React App; its own commands are described in the [Create React App docs](https://create-react-app.dev/docs/getting-started/).
